@@ -55,6 +55,13 @@ export interface UiStrings {
   advisorTeamGate: string;
   advisorNetworkError: string;
   advisorGenericError: string;
+  adminLoginTitle: string;
+  adminLoginHint: string;
+  adminPasswordPlaceholder: string;
+  adminLoginSubmit: string;
+  adminLoginWrong: string;
+  adminLoginNotReady: string;
+  adminLogout: string;
 }
 
 const PT: UiStrings = {
@@ -72,7 +79,7 @@ const PT: UiStrings = {
   langToEn: "English",
   langToPt: "Português",
   publicBanner:
-    "Visão pública: cores do mapa apenas. Entre com sua conta do time no Grok Build para ver as frases dos erros, ou use a janelinha no Windows.",
+    "Visão pública: apenas as cores do mapa. Use a senha de visitante abaixo, sua conta do time no Grok Build, ou a janelinha no Windows para ver os detalhes.",
   staleScan: (min: number) => `Sem varredura há ${min} min: o ciclo automático pode ter parado.`,
   seedBannerInitial: "Mostrando o levantamento inicial de 17/12",
   seedBannerWait: "Mostrando o levantamento inicial de 17/12; as varreduras automáticas aparecem aqui assim que começarem.",
@@ -114,6 +121,13 @@ const PT: UiStrings = {
     "Entre com sua conta da equipe no Grok Build para perguntar ao assessor sobre este alerta.",
   advisorNetworkError: "Erro de rede ao contactar o assessor.",
   advisorGenericError: "Não foi possível falar com o assessor.",
+  adminLoginTitle: "Acesso completo (visitante)",
+  adminLoginHint: "Senha fornecida pela equipe. Abre detalhes dos erros e o chat do assessor neste navegador.",
+  adminPasswordPlaceholder: "Senha",
+  adminLoginSubmit: "Entrar",
+  adminLoginWrong: "Senha incorreta.",
+  adminLoginNotReady: "A senha de visitante ainda não está configurada no servidor.",
+  adminLogout: "Sair (visitante)",
 };
 
 const EN: UiStrings = {
@@ -131,7 +145,7 @@ const EN: UiStrings = {
   langToEn: "English",
   langToPt: "Português",
   publicBanner:
-    "Public view: map colors only. Sign in with your team on Grok Build to see error details, or use the Windows strip.",
+    "Public view: map colors only. Use the guest password below, sign in with your team on Grok Build, or the Windows strip for full detail.",
   staleScan: (min: number) => `No scan for ${min} min—the automatic cycle may have stopped.`,
   seedBannerInitial: "Showing the initial survey from Dec 17",
   seedBannerWait: "Showing the initial survey from Dec 17; automatic scans will appear here once they start.",
@@ -172,6 +186,13 @@ const EN: UiStrings = {
   advisorTeamGate: "Sign in with your team on Grok Build to ask the advisor about this alert.",
   advisorNetworkError: "Network error contacting the advisor.",
   advisorGenericError: "Could not reach the advisor.",
+  adminLoginTitle: "Full access (guest)",
+  adminLoginHint: "Password from the team. Unlocks error detail and the advisor chat in this browser.",
+  adminPasswordPlaceholder: "Password",
+  adminLoginSubmit: "Enter",
+  adminLoginWrong: "Wrong password.",
+  adminLoginNotReady: "Guest password is not configured on the server yet.",
+  adminLogout: "Sign out (guest)",
 };
 
 export function uiStrings(locale: MonitorLocale): UiStrings {

@@ -14,6 +14,7 @@ export interface AdvisorMsg {
   badBody: string;
   messageTooLong: string;
   messageEmpty: string;
+  teamRequired: string;
   sessionTitle: string;
   sessionTitleEn: string;
 }
@@ -32,6 +33,7 @@ const PT: AdvisorMsg = {
   badBody: "Corpo inválido.",
   messageTooLong: "Mensagem longa demais.",
   messageEmpty: "Mensagem vazia.",
+  teamRequired: "Acesso completo necessário (time ou senha de visitante).",
   sessionTitle: "Hive mapa — incidente",
   sessionTitleEn: "Hive map — incident",
 };
@@ -50,6 +52,7 @@ const EN: AdvisorMsg = {
   badBody: "Invalid body.",
   messageTooLong: "Message too long.",
   messageEmpty: "Empty message.",
+  teamRequired: "Full access required (team sign-in or guest password).",
   sessionTitle: "Hive mapa — incidente",
   sessionTitleEn: "Hive map — incident",
 };

@@ -9,7 +9,7 @@ export async function GET(request: Request) {
   return Response.json(payload, {
     headers: {
       "Cache-Control": "private, no-store",
-      Vary: "x-cursor-identity-v2, x-cursor-identity",
+      Vary: "x-cursor-identity-v2, x-cursor-identity, Cookie",
     },
   });
 }

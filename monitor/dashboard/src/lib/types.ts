@@ -40,10 +40,15 @@ export interface MonitorState {
   offsets: Record<string, number>;
 }
 
+export type ViewAccess = "team" | "admin" | "public";
+
 export interface StatePayload {
   state: MonitorState;
   source: "github" | "seed";
   error?: string;
   /** Sem login da equipe: mapa com cores, sem texto de incidentes. */
   restricted?: boolean;
+  access?: ViewAccess;
+  /** Senha de visitante configurada (App Secret); útil para mostrar o formulário no modo public. */
+  adminLoginAvailable?: boolean;
 }

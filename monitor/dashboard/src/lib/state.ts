@@ -1,7 +1,7 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
-import { getIdentity } from "../../cursor/identity";
 import seed from "@/data/seed-state.json";
+import { adminPasswordConfigured, resolveViewAccess } from "./viewer-access";
 import { redactMonitorState, stripSensitiveFields } from "./redact";
 import { TEAM_STATE_PATH, decryptTeamState } from "./team-state-crypto";
 import type { MonitorState, StatePayload } from "./types";
@@ -64,30 +64,30 @@ const fetchLiveState = unstable_cache(
   { revalidate: REVALIDATE_SEC },
 );
 
-function viewerSeesFullDetail(identity: Awaited<ReturnType<typeof getIdentity>>): boolean {
-  if (!identity.verified) return false;
-  if ("simulated" in identity && identity.simulated) return true;
-  if (identity.kind !== "person") return false;
-  if (identity.appVisibility === "private") return true;
-  if (identity.appVisibility === "team") {
-    return identity.teamRole === "member" || identity.teamRole === "admin";
-  }
-  return false;
-}
-
 function shapeForClient(state: MonitorState, fullDetail: boolean): MonitorState {
   const base = fullDetail ? stripSensitiveFields(state) : redactMonitorState(stripSensitiveFields(state));
   return base;
 }
 
+function toHeaders(request?: Request | Headers): Headers {
+  if (!request) return new Headers();
+  return request instanceof Headers ? request : request.headers;
+}
+
 export async function loadState(request?: Request | Headers): Promise<StatePayload> {
-  const identity = request ? await getIdentity(request) : await getIdentity(new Headers());
-  const fullDetail = viewerSeesFullDetail(identity);
+  const headers = toHeaders(request);
+  const { fullDetail, access } = await resolveViewAccess(headers);
 
   const repo = process.env.MONITOR_DATA_REPO?.trim() || DEFAULT_REPO;
   const ref = process.env.MONITOR_DATA_REF?.trim() || DEFAULT_REF;
 
   const live = await fetchLiveState(repo, ref);
+  const meta = {
+    restricted: !fullDetail,
+    access,
+    adminLoginAvailable: adminPasswordConfigured(),
+  };
+
   if (live.state) {
     let merged = live.state;
     const teamKey = process.env.MONITOR_STATE_ENCRYPTION_KEY?.trim();
@@ -98,7 +98,8 @@ export async function loadState(request?: Request | Headers): Promise<StatePaylo
     return {
       state: shapeForClient(merged, fullDetail),
       source: "github",
-      restricted: !fullDetail,
+      error: live.error,
+      ...meta,
     };
   }
 
@@ -107,6 +108,6 @@ export async function loadState(request?: Request | Headers): Promise<StatePaylo
     state: fullDetail ? fallback : redactMonitorState(fallback),
     source: "seed",
     error: live.error,
-    restricted: !fullDetail,
+    ...meta,
   };
 }

@@ -21,6 +21,7 @@ import { translatePayloadError, translateScanText } from "@/lib/translate-scan";
 import { usePersistedFlag } from "@/lib/use-persisted-flag";
 import type { Incident, ScanRecord, StatePayload, Status, SystemId } from "@/lib/types";
 import { BalloonNode, type BalloonNodeType } from "./BalloonNode";
+import { AdminAccessPanel } from "./AdminAccessPanel";
 import { DetailDrawer } from "./DetailDrawer";
 
 const nodeTypes = { balloon: BalloonNode };
@@ -48,6 +49,11 @@ export function MonitorApp({ initial }: { initial: StatePayload }) {
       setNow(Date.now());
     }
   }, []);
+
+  const adminLogout = useCallback(async () => {
+    await fetch("/api/admin-auth", { method: "DELETE" });
+    await refresh();
+  }, [refresh]);
 
   useEffect(() => {
     const poll = setInterval(refresh, 60_000);
@@ -159,6 +165,15 @@ export function MonitorApp({ initial }: { initial: StatePayload }) {
           >
             {locale === "pt" ? ui.langToEn : ui.langToPt}
           </button>
+          {payload.access === "admin" ? (
+            <button
+              type="button"
+              onClick={() => void adminLogout()}
+              className="rounded-xl border border-violet-300/25 px-3 py-1.5 text-xs font-medium text-violet-100 transition hover:bg-violet-400/10"
+            >
+              {ui.adminLogout}
+            </button>
+          ) : null}
           <button
             onClick={() => setOnlyProblems((v) => !v)}
             className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 transition ${
@@ -189,6 +204,10 @@ export function MonitorApp({ initial }: { initial: StatePayload }) {
         <div className="relative z-10 border-b border-sky-300/10 bg-sky-300/[0.06] px-5 py-2 text-xs text-sky-100/90">
           {ui.publicBanner}
         </div>
+      ) : null}
+
+      {payload.restricted && payload.adminLoginAvailable ? (
+        <AdminAccessPanel onUnlocked={refresh} />
       ) : null}
 
       {payload.source === "seed" || stale ? (

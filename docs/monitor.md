@@ -27,7 +27,13 @@ Nada é instalado no servidor e nenhuma pasta de produção é alterada.
 3. O resultado volta para cá. `merge.py` mantém o histórico completo em memória e grava no branch `cursor/monitor-data-136a`:
    - `monitor/data/state.json` — **público**: cores e horários, sem incidentes nem texto sensível (serve o app anônimo e a janelinha).
    - `monitor/data/state-team.enc` — detalhe criptografado (AES-GCM) para o app quando há login da equipe; exige `MONITOR_STATE_ENCRYPTION_KEY` nas App Secrets do mapa e a mesma chave no ambiente do agente que roda o `merge.py`.
-4. O app lê o JSON público sempre; membros da equipe recebem o estado completo só no servidor (descriptografia). Se a leitura falhar, continua no levantamento inicial.
+4. O app lê o JSON público sempre; quem tem **login da equipe no Grok Build** ou **senha de visitante** (`MONITOR_ADMIN_PASSWORD` nas App Secrets) recebe o detalhe completo no servidor (inclui descriptografia de `state-team.enc` quando a chave está configurada). Visitantes anônimos veem só as cores. Se a leitura falhar, continua no levantamento inicial.
+
+### Chefe (sem conta Grok Build)
+
+1. Nas **Publish Settings** do app, visibilidade **Public** (o Grok Build não aceita senha própria antes disso).
+2. Cadastre `MONITOR_ADMIN_PASSWORD` nas App Secrets com a senha que você passará ao chefe.
+3. Link em inglês: **https://spam-checker.apps.grok.bot/en** — na faixa roxa, informe a senha; o navegador guarda um cookie HttpOnly por 7 dias. Botão **Sair (visitante)** no topo encerra a sessão.
 
 Uma vez por hora a varredura também testa a chave do Google (gera um token e descarta) e o saldo da TikHub (`get_user_info`, grátis). Saldo abaixo de US$ 100 fica em atenção.
 
