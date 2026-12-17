@@ -7,15 +7,24 @@ mkdir -p "$OUT"
 python3 "$ROOT/package_assets.py" "$ROOT"
 
 python3 - "$ROOT" "$OUT" <<'PY'
-from pathlib import Path
+import json
 import sys
 import zipfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(sys.argv[1]).parents[2]))
+from monitor.widget.logic import SYSTEM_URLS
 
 root = Path(sys.argv[1])
 out = Path(sys.argv[2])
+urls_path = root / "system-urls.json"
+urls_path.write_text(json.dumps(SYSTEM_URLS, indent=2) + "\n", encoding="utf-8")
+(out / "system-urls.json").write_bytes(urls_path.read_bytes())
+
 names = (
     "HiveMonitor.ps1",
     "README.txt",
+    "system-urls.json",
     "hive-monitor.ico",
     "HiveMonitor.lnk",
     "Iniciar-HiveMonitor.vbs",

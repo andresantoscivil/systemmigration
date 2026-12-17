@@ -9,9 +9,10 @@ STALE_MIN = 40
 REPEAT_MIN = 60
 SYSTEMS = ("igsystem", "content-pipeline")
 LABELS = {"igsystem": "IGSystem", "content-pipeline": "Pipeline"}
+# Mesmos endpoints públicos usados em monitor/scan/scan.py (DEFAULT_PATHS ig_public / cp_public).
 SYSTEM_URLS = {
-    "igsystem": "https://instagram.hivemarketingspace.com",
-    "content-pipeline": "https://pipeline.hivemarketingspace.com",
+    "igsystem": "https://instagram.hivemarketingspace.com/login",
+    "content-pipeline": "https://pipeline.hivemarketingspace.com/",
 }
 STATE_URL = (
     "https://raw.githubusercontent.com/andresantoscivil/systemmigration/"

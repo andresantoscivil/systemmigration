@@ -39,9 +39,20 @@ $Labels = @{
   'content-pipeline' = 'Pipeline'
 }
 $SystemUrls = @{
-  'igsystem' = 'https://instagram.hivemarketingspace.com'
-  'content-pipeline' = 'https://pipeline.hivemarketingspace.com'
+  'igsystem' = 'https://instagram.hivemarketingspace.com/login'
+  'content-pipeline' = 'https://pipeline.hivemarketingspace.com/'
 }
+
+$urlsJsonPath = Join-Path $ScriptDir 'system-urls.json'
+if (Test-Path -LiteralPath $urlsJsonPath) {
+  try {
+    $fromFile = Get-Content -Raw -LiteralPath $urlsJsonPath | ConvertFrom-Json
+    if ($fromFile.igsystem) { $SystemUrls['igsystem'] = [string]$fromFile.igsystem }
+    if ($fromFile.'content-pipeline') { $SystemUrls['content-pipeline'] = [string]$fromFile.'content-pipeline' }
+  } catch {}
+}
+if ($env:HIVE_IG_URL) { $SystemUrls['igsystem'] = $env:HIVE_IG_URL }
+if ($env:HIVE_CP_URL) { $SystemUrls['content-pipeline'] = $env:HIVE_CP_URL }
 $ColorOk = '#22C55E'
 $ColorWarn = '#F59E0B'
 $ColorBad = '#EF4444'
@@ -290,7 +301,7 @@ $xaml = @"
                        FontWeight="SemiBold" Cursor="Hand" VerticalAlignment="Center" ToolTip="Ver resumo"/>
             <Button Name="IgLink" Content="↗" Width="22" Height="22" Padding="0" Margin="4,0,0,0" FontSize="11"
                     FontWeight="Bold" Foreground="#94A3B8" Background="Transparent" BorderThickness="0" Cursor="Hand"
-                    ToolTip="Abrir site" VerticalAlignment="Center"/>
+                    ToolTip="Abrir IGSystem (produção)" VerticalAlignment="Center"/>
           </StackPanel>
           <Border Width="1" Height="18" Background="#33FFFFFF" Margin="0,0,14,0" VerticalAlignment="Center"/>
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0" Name="CpRow">
@@ -303,7 +314,7 @@ $xaml = @"
                        FontWeight="SemiBold" Cursor="Hand" VerticalAlignment="Center" ToolTip="Ver resumo"/>
             <Button Name="CpLink" Content="↗" Width="22" Height="22" Padding="0" Margin="4,0,0,0" FontSize="11"
                     FontWeight="Bold" Foreground="#94A3B8" Background="Transparent" BorderThickness="0" Cursor="Hand"
-                    ToolTip="Abrir site" VerticalAlignment="Center"/>
+                    ToolTip="Abrir portal do Pipeline (produção)" VerticalAlignment="Center"/>
           </StackPanel>
           <Button Name="BtnClose" Content="×" Width="22" Height="22" Padding="0" Margin="2,0,0,0"
                   Background="Transparent" Foreground="#94A3B8" BorderThickness="0" Cursor="Hand"
@@ -408,8 +419,16 @@ $win.Add_MouseLeftButtonUp({
 
 $BtnClose.Add_Click({ $win.Close() })
 $StartupClose.Add_Click({ $win.Close() })
-$IgLink.Add_Click({ Open-SystemUrl $SystemUrls['igsystem'] })
-$CpLink.Add_Click({ Open-SystemUrl $SystemUrls['content-pipeline'] })
+$IgLink.Add_Click({
+  $u = $SystemUrls['igsystem']
+  if ($script:lights['igsystem'] -and $script:lights['igsystem'].url) { $u = [string]$script:lights['igsystem'].url }
+  Open-SystemUrl $u
+})
+$CpLink.Add_Click({
+  $u = $SystemUrls['content-pipeline']
+  if ($script:lights['content-pipeline'] -and $script:lights['content-pipeline'].url) { $u = [string]$script:lights['content-pipeline'].url }
+  Open-SystemUrl $u
+})
 
 $script:lights = @{}
 

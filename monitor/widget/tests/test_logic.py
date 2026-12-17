@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 
 from monitor.widget.logic import (
     REPEAT_MIN,
+    SYSTEM_URLS,
     lights_for_state,
     notification_plan,
     popup_text,
@@ -29,6 +30,13 @@ def sample_state(**overrides):
 
 
 class WidgetLogicTests(unittest.TestCase):
+    def test_system_urls_are_production_not_monitor(self):
+        for sid, url in SYSTEM_URLS.items():
+            self.assertIn("hivemarketingspace.com", url, sid)
+            self.assertNotIn("grok.bot", url, sid)
+            self.assertNotIn("spam-checker", url, sid)
+        self.assertIn("/login", SYSTEM_URLS["igsystem"])
+
     def test_green_when_all_ok(self):
         now = datetime.now(BRT)
         lights = lights_for_state(sample_state(), now)

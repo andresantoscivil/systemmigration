@@ -68,6 +68,14 @@ class Ps1ContractTests(unittest.TestCase):
         self.assertIn("IconLocation", vbs)
         self.assertIn("WindowStyle Hidden", vbs)
 
+    def test_zip_has_system_urls_json(self):
+        zpath = PUBLIC / "hive-janelinha.zip"
+        with zipfile.ZipFile(zpath) as zf:
+            raw = zf.read("system-urls.json").decode("utf-8")
+        self.assertIn("instagram.hivemarketingspace.com/login", raw)
+        self.assertIn("pipeline.hivemarketingspace.com", raw)
+        self.assertNotIn("grok.bot", raw)
+
     def test_ps1_dark_strip_and_badges(self):
         text = PS1.read_text(encoding="utf-8")
         self.assertIn("IgCountBadge", text)
