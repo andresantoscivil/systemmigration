@@ -52,3 +52,9 @@ Este arquivo orienta o **Cursor Cloud Agent** (e espelha `CLAUDE.md` para o Clau
 
 - Dúvidas de negócio ou risco em produção: escalar ao chefe antes de executar.
 - Se a documentação contradizer o servidor, **priorize verificação no servidor** (read-only) e corrija os docs.
+
+## Respostas ao operador (monitor)
+
+- O operador prefere **respostas diretas**: uma frase + link; sem recapitular o que foi salvo ou feito.
+- Links e nomes de segredo (sem valores) ficam em [`docs/monitor-clique.md`](docs/monitor-clique.md) no repositório; **não** usar user store para instruções operacionais.
+- **Nunca** colar valores de segredo no chat; cite só o nome da variável e o link do painel.

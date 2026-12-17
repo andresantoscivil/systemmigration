@@ -1,5 +1,7 @@
 # Mapa vivo (Hive)
 
+**Links rápidos (secrets, app ao vivo):** [monitor-clique.md](monitor-clique.md).
+
 App com os mapas de arquitetura do **IGsystem** e do **Content Pipeline**. Cada balão mostra se aquele pedaço está normal e, quando algo estranho aparece no log ou numa checagem, uma frase curta do que aconteceu.
 
 O app fica em [`monitor/dashboard`](../monitor/dashboard). A varredura que alimenta os balões é somente leitura e está em [`monitor/scan`](../monitor/scan).
