@@ -4,7 +4,10 @@ import { AnimatePresence, motion } from "motion/react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { usePersistedFlag } from "@/lib/use-persisted-flag";
 import type { MapNode } from "@/lib/maps";
-import { STATUS_COLOR, STATUS_LABEL, formatBRT, relative, sortIncidents } from "@/lib/format";
+import { uiStrings } from "@/lib/i18n/ui-strings";
+import type { MonitorLocale } from "@/lib/locale-types";
+import { STATUS_COLOR, formatBRT, relative, sortIncidents, statusLabel } from "@/lib/format";
+import { translateScanText } from "@/lib/translate-scan";
 import type { Incident, NodeState, ScanRecord, Status, SystemId } from "@/lib/types";
 import { useEffect, useState } from "react";
 import { formatHelpCard } from "@/lib/node-help-types";
@@ -21,10 +24,12 @@ interface Props {
   scans: ScanRecord[];
   now: number;
   teamView: boolean;
+  locale: MonitorLocale;
   onClose: () => void;
 }
 
-export function DetailDrawer({ system, node, nodeState, incidents, scans, now, teamView, onClose }: Props) {
+export function DetailDrawer({ system, node, nodeState, incidents, scans, now, teamView, locale, onClose }: Props) {
+  const ui = uiStrings(locale);
   const [expanded, setExpanded] = usePersistedFlag("hive-monitor-drawer-expanded", true);
 
   return (
@@ -49,6 +54,8 @@ export function DetailDrawer({ system, node, nodeState, incidents, scans, now, t
               scans={scans}
               now={now}
               teamView={teamView}
+              locale={locale}
+              ui={ui}
               onClose={onClose}
               onMinimize={() => setExpanded(false)}
             />
@@ -56,6 +63,7 @@ export function DetailDrawer({ system, node, nodeState, incidents, scans, now, t
             <DrawerRail
               node={node}
               nodeState={nodeState}
+              ui={ui}
               onExpand={() => setExpanded(true)}
               onClose={onClose}
             />
@@ -69,11 +77,13 @@ export function DetailDrawer({ system, node, nodeState, incidents, scans, now, t
 function DrawerRail({
   node,
   nodeState,
+  ui,
   onExpand,
   onClose,
 }: {
   node: MapNode;
   nodeState?: NodeState;
+  ui: ReturnType<typeof uiStrings>;
   onExpand: () => void;
   onClose: () => void;
 }) {
@@ -85,7 +95,7 @@ function DrawerRail({
         type="button"
         onClick={onExpand}
         className="rounded-xl p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-slate-100"
-        aria-label="Expandir detalhes"
+        aria-label={ui.drawerExpand}
       >
         <ChevronLeft size={18} />
       </button>
@@ -100,7 +110,7 @@ function DrawerRail({
         type="button"
         onClick={onClose}
         className="mt-2 rounded-xl p-1.5 text-slate-500 transition hover:bg-white/10 hover:text-slate-200"
-        aria-label="Fechar"
+        aria-label={ui.close}
       >
         <X size={16} />
       </button>
@@ -116,21 +126,23 @@ function DrawerBody({
   scans,
   now,
   teamView,
+  locale,
+  ui,
   onClose,
   onMinimize,
-}: Props & { node: MapNode; onMinimize: () => void }) {
+}: Props & { node: MapNode; ui: ReturnType<typeof uiStrings>; onMinimize: () => void }) {
   const Icon = ICONS[node.icon];
   const status: Status | null = node.kind === "actor" ? null : (nodeState?.status ?? "desconhecido");
   const color = status ? STATUS_COLOR[status] : "#64748b";
   const list = sortIncidents(incidents);
   const key = `${system}:${node.id}`;
   const history = scans.slice(-48);
-  const [help, setHelp] = useState<NodeHelp | null>(() => getPublicNodeHelp(system, node.id));
+  const [help, setHelp] = useState<NodeHelp | null>(() => getPublicNodeHelp(system, node.id, locale));
 
   useEffect(() => {
-    setHelp(getPublicNodeHelp(system, node.id));
+    setHelp(getPublicNodeHelp(system, node.id, locale));
     if (!teamView) return;
-    const params = new URLSearchParams({ system, nodeId: node.id });
+    const params = new URLSearchParams({ system, nodeId: node.id, locale });
     if (nodeState?.saEmail) params.set("saEmail", nodeState.saEmail);
     let cancelled = false;
     void fetch(`/api/node-help?${params}`)
@@ -141,7 +153,7 @@ function DrawerBody({
     return () => {
       cancelled = true;
     };
-  }, [system, node.id, teamView, nodeState?.saEmail]);
+  }, [system, node.id, teamView, nodeState?.saEmail, locale]);
 
   return (
     <>
@@ -160,7 +172,7 @@ function DrawerBody({
               type="button"
               onClick={onMinimize}
               className="rounded-full p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-slate-100"
-              aria-label="Recolher painel"
+              aria-label={ui.drawerMinimize}
             >
               <ChevronRight size={18} />
             </button>
@@ -168,7 +180,7 @@ function DrawerBody({
               type="button"
               onClick={onClose}
               className="rounded-full p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-slate-100"
-              aria-label="Fechar"
+              aria-label={ui.close}
             >
               <X size={18} />
             </button>
@@ -179,18 +191,20 @@ function DrawerBody({
             <div className="flex items-center gap-2">
               <span className="h-2 w-2 rounded-full" style={{ background: color, boxShadow: `0 0 12px ${color}` }} />
               <span className="text-xs font-semibold uppercase tracking-wider" style={{ color }}>
-                {STATUS_LABEL[status]}
+                {statusLabel(status, locale)}
               </span>
               {nodeState ? (
-                <span className="ml-auto text-xs text-slate-500">verificado {relative(nodeState.checkedAt, now)}</span>
+                <span className="ml-auto text-xs text-slate-500">{ui.verified(relative(nodeState.checkedAt, now, locale))}</span>
               ) : null}
             </div>
-            <p className="mt-2 text-[15px] leading-snug text-slate-100">{nodeState?.msg ?? "Ainda não verificado."}</p>
+            <p className="mt-2 text-[15px] leading-snug text-slate-100">
+              {nodeState?.msg ? translateScanText(nodeState.msg, locale) : ui.notVerifiedYet}
+            </p>
           </div>
         ) : null}
         {help ? (
           <section className="relative mt-3 rounded-2xl border border-white/5 bg-white/[0.02] p-4 text-xs leading-relaxed text-slate-300">
-            {formatHelpCard(help)
+            {formatHelpCard(help, locale)
               .split("\n\n")
               .map((para, i) => (
                 <p key={i} className={i ? "mt-2" : ""}>
@@ -204,14 +218,14 @@ function DrawerBody({
       <div className="flex-1 overflow-y-auto p-5">
         {status && history.length > 0 ? (
           <section className="mb-6">
-            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">Últimas 24 h</h3>
+            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">{ui.last24h}</h3>
             <div className="flex gap-[3px]">
               {history.map((s) => {
                 const st = s.statuses[key] ?? "desconhecido";
                 return (
                   <div
                     key={s.at}
-                    title={`${formatBRT(s.at)} · ${STATUS_LABEL[st]}`}
+                    title={`${formatBRT(s.at, true, locale)} · ${statusLabel(st, locale)}`}
                     className="h-6 flex-1 rounded-[3px]"
                     style={{ background: STATUS_COLOR[st], opacity: st === "desconhecido" ? 0.25 : 0.85, maxWidth: 14 }}
                   />
@@ -219,24 +233,32 @@ function DrawerBody({
               })}
             </div>
             <div className="mt-1 flex justify-between text-[10px] text-slate-600">
-              <span>{formatBRT(history[0].at)}</span>
-              <span>{formatBRT(history[history.length - 1].at)}</span>
+              <span>{formatBRT(history[0].at, true, locale)}</span>
+              <span>{formatBRT(history[history.length - 1].at, true, locale)}</span>
             </div>
           </section>
         ) : null}
 
         <section>
           <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Ocorrências {list.length > 0 ? `(${list.filter((i) => i.open).length} abertas)` : ""}
+            {ui.occurrences}{" "}
+            {list.length > 0 ? ui.openCount(list.filter((i) => i.open).length) : ""}
           </h3>
           {list.length === 0 ? (
-            <p className="rounded-2xl border border-dashed border-white/10 p-4 text-sm text-slate-500">
-              Nada de estranho registrado aqui.
-            </p>
+            <p className="rounded-2xl border border-dashed border-white/10 p-4 text-sm text-slate-500">{ui.nothingOdd}</p>
           ) : (
             <ul className="space-y-3">
               {list.map((inc) => (
-                <IncidentCard key={inc.id} inc={inc} now={now} system={system} node={node} teamView={teamView} />
+                <IncidentCard
+                  key={inc.id}
+                  inc={inc}
+                  now={now}
+                  system={system}
+                  node={node}
+                  teamView={teamView}
+                  locale={locale}
+                  ui={ui}
+                />
               ))}
             </ul>
           )}
@@ -248,6 +270,7 @@ function DrawerBody({
             node={node}
             nodeState={nodeState}
             teamView={teamView}
+            locale={locale}
           />
         ) : null}
       </div>
@@ -260,11 +283,13 @@ function NodeAdvisorFallback({
   node,
   nodeState,
   teamView,
+  locale,
 }: {
   system: SystemId;
   node: MapNode;
   nodeState?: NodeState;
   teamView: boolean;
+  locale: MonitorLocale;
 }) {
   const synthetic: Incident = {
     id: `${system}:${node.id}:status`,
@@ -274,13 +299,13 @@ function NodeAdvisorFallback({
     firstSeen: nodeState?.checkedAt ?? "",
     lastSeen: nodeState?.checkedAt ?? "",
     count: 1,
-    summary: nodeState?.msg ?? "Alerta neste componente.",
+    summary: nodeState?.msg ? translateScanText(nodeState.msg, locale) : translateScanText("Alerta neste componente.", locale),
     open: true,
     missedScans: 0,
   };
   return (
     <section className="mt-6">
-      <IncidentAdvisorChat system={system} node={node} incident={synthetic} teamView={teamView} />
+      <IncidentAdvisorChat system={system} node={node} incident={synthetic} teamView={teamView} locale={locale} />
     </section>
   );
 }
@@ -291,36 +316,49 @@ function IncidentCard({
   system,
   node,
   teamView,
+  locale,
+  ui,
 }: {
   inc: Incident;
   now: number;
   system: SystemId;
   node: MapNode;
   teamView: boolean;
+  locale: MonitorLocale;
+  ui: ReturnType<typeof uiStrings>;
 }) {
   const color = inc.open ? STATUS_COLOR[inc.severity] : "#64748b";
+  const countFmt = inc.count > 1 ? inc.count.toLocaleString(locale === "en" ? "en-US" : "pt-BR") : "";
   return (
     <li className={`rounded-2xl border p-4 ${inc.open ? "border-white/10 bg-white/[0.04]" : "border-white/5 bg-transparent"}`}>
       <div className="flex items-center gap-2 text-[11px]">
         <span className="rounded-full px-2 py-0.5 font-semibold" style={{ background: `${color}22`, color }}>
-          {inc.open ? (inc.severity === "falha" ? "Falha" : "Atenção") : "Resolvido"}
+          {inc.open
+            ? inc.severity === "falha"
+              ? ui.failureLabel
+              : ui.attentionLabel
+            : ui.resolved}
         </span>
         <span className="text-slate-500">
-          {inc.count > 1 ? `${inc.count.toLocaleString("pt-BR")} ocorrências · ` : ""}
-          {inc.open ? `última ${relative(inc.lastSeen, now)}` : `resolvido ${inc.resolvedAt ? formatBRT(inc.resolvedAt) : ""}`}
+          {countFmt ? ui.occurrencesCount(countFmt) : ""}
+          {inc.open
+            ? ui.lastRelative(relative(inc.lastSeen, now, locale))
+            : ui.resolvedAt(inc.resolvedAt ? formatBRT(inc.resolvedAt, true, locale) : "")}
         </span>
       </div>
-      <p className={`mt-2 text-sm leading-snug ${inc.open ? "text-slate-100" : "text-slate-400"}`}>{inc.summary}</p>
+      <p className={`mt-2 text-sm leading-snug ${inc.open ? "text-slate-100" : "text-slate-400"}`}>
+        {translateScanText(inc.summary, locale)}
+      </p>
       {inc.evidence ? (
         <pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-words rounded-xl bg-black/40 px-3 py-2 font-mono text-[11px] text-slate-400">
           {inc.evidence}
         </pre>
       ) : null}
       <div className="mt-2 text-[11px] text-slate-600">
-        desde {formatBRT(inc.firstSeen)}
-        {inc.firstSeen !== inc.lastSeen ? ` · até ${formatBRT(inc.lastSeen)}` : ""}
+        {ui.since(formatBRT(inc.firstSeen, true, locale))}
+        {inc.firstSeen !== inc.lastSeen ? ` · ${ui.until(formatBRT(inc.lastSeen, true, locale))}` : ""}
       </div>
-      <IncidentAdvisorChat system={system} node={node} incident={inc} teamView={teamView} />
+      <IncidentAdvisorChat system={system} node={node} incident={inc} teamView={teamView} locale={locale} />
     </li>
   );
 }

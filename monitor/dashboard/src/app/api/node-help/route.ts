@@ -1,5 +1,6 @@
 import { getIdentity } from "../../../../cursor/identity";
 import { getTeamNodeHelp } from "@/lib/node-help.server";
+import { parseLocale } from "@/lib/locale-types";
 import type { SystemId } from "@/lib/types";
 
 function viewerSeesTeamDetail(identity: Awaited<ReturnType<typeof getIdentity>>): boolean {
@@ -23,6 +24,7 @@ export async function GET(request: Request) {
   const system = url.searchParams.get("system") as SystemId | null;
   const nodeId = url.searchParams.get("nodeId");
   const saEmail = url.searchParams.get("saEmail") ?? undefined;
+  const locale = parseLocale(url.searchParams.get("locale"));
   if (!system || !nodeId || (system !== "igsystem" && system !== "content-pipeline")) {
     return Response.json({ ok: false, error: "bad_request" }, { status: 400 });
   }
@@ -33,6 +35,7 @@ export async function GET(request: Request) {
     saEmail
       ? { status: "ok", msg: "", checkedAt: "", saEmail }
       : undefined,
+    locale,
   );
   if (!help) return Response.json({ ok: false, error: "not_found" }, { status: 404 });
   return Response.json({ ok: true, help }, { headers: { "Cache-Control": "private, no-store" } });

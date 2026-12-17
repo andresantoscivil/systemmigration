@@ -1,6 +1,8 @@
 import { connection } from "next/server";
 import { requireIdentity, requireTeamRole } from "../../../../cursor/identity";
 import { advisorChat } from "@/lib/advisor-client";
+import { advisorMessages } from "@/lib/i18n/advisor-messages";
+import { parseLocale } from "@/lib/locale-types";
 
 const WINDOW_MS = 60_000;
 const MAX_PER_WINDOW = 8;
@@ -25,23 +27,27 @@ export async function POST(request: Request) {
   const role = requireTeamRole(identity, ["member", "admin"]);
   if (role instanceof Response) return role;
   const caller = identity.kind === "person" ? `user:${identity.userId}` : "service";
-  if (!allow(caller)) {
-    return Response.json({ ok: false, error: "Muitas perguntas seguidas. Espere um minuto." }, { status: 429 });
-  }
-
-  let body: { message?: string; sessionId?: string; continuationToken?: string };
+  let body: { message?: string; sessionId?: string; continuationToken?: string; locale?: string };
   try {
     body = (await request.json()) as typeof body;
   } catch {
-    return Response.json({ ok: false, error: "Corpo inválido." }, { status: 400 });
+    const locale = parseLocale(null);
+    return Response.json({ ok: false, error: advisorMessages(locale).badBody }, { status: 400 });
+  }
+
+  const locale = parseLocale(body.locale);
+  const adv = advisorMessages(locale);
+
+  if (!allow(caller)) {
+    return Response.json({ ok: false, error: adv.rateLimit }, { status: 429 });
   }
 
   const message = body.message?.trim();
   if (!message || message.length > 4000) {
-    return Response.json({ ok: false, error: message ? "Mensagem longa demais." : "Mensagem vazia." }, { status: 400 });
+    return Response.json({ ok: false, error: message ? adv.messageTooLong : adv.messageEmpty }, { status: 400 });
   }
 
-  const result = await advisorChat(message, body.continuationToken, body.sessionId);
+  const result = await advisorChat(message, body.continuationToken, body.sessionId, locale);
   if (!result.ok) {
     return Response.json(result, { status: 503 });
   }

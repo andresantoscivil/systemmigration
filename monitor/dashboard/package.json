@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:i18n": "npx --yes tsx scripts/verify-scan-i18n.mjs"
   },
   "dependencies": {
     "@xyflow/react": "^13.1.0",

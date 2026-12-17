@@ -4,6 +4,7 @@ import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
 import { memo } from "react";
 import type { MapNode } from "@/lib/maps";
 import { STATUS_COLOR } from "@/lib/format";
+import type { MonitorLocale } from "@/lib/locale-types";
 import type { NodeState, Status, SystemId } from "@/lib/types";
 import { BalloonHelp } from "./BalloonHelp";
 import { ICONS } from "./icons";
@@ -15,6 +16,7 @@ export type BalloonData = {
   nodeState?: NodeState;
   showHelp: boolean;
   teamDetail: boolean;
+  locale: MonitorLocale;
   openCount: number;
   fresh: boolean;
   dimmed: boolean;
@@ -23,7 +25,7 @@ export type BalloonData = {
 export type BalloonNodeType = Node<BalloonData, "balloon">;
 
 function BalloonNodeImpl({ data, selected }: NodeProps<BalloonNodeType>) {
-  const { system, node, status, nodeState, showHelp, teamDetail, openCount, fresh, dimmed } = data;
+  const { system, node, status, nodeState, showHelp, teamDetail, locale, openCount, fresh, dimmed } = data;
   const Icon = ICONS[node.icon];
   const color = status ? STATUS_COLOR[status] : "#64748b";
   const isActor = node.kind === "actor";
@@ -40,7 +42,9 @@ function BalloonNodeImpl({ data, selected }: NodeProps<BalloonNodeType>) {
       }}
     >
       <Handle type="target" position={Position.Top} className="!opacity-0" />
-      {showHelp ? <BalloonHelp system={system} nodeId={node.id} nodeState={nodeState} teamDetail={teamDetail} /> : null}
+      {showHelp ? (
+        <BalloonHelp system={system} nodeId={node.id} nodeState={nodeState} teamDetail={teamDetail} locale={locale} />
+      ) : null}
       {alarming && (fresh || status === "falha") ? (
         <span className="balloon-pulse" style={{ borderColor: color }} aria-hidden />
       ) : null}

@@ -1,3 +1,5 @@
+import type { MonitorLocale } from "./locale-types";
+import { PUBLIC_HELP_EN } from "./i18n/help-en";
 import type { SystemId } from "./types";
 import type { NodeHelp } from "./node-help-types";
 
@@ -37,7 +39,8 @@ const PUBLIC: Record<string, Pick<NodeHelp, "what">> = {
   "content-pipeline:farmext": { what: "Painel externo da phone farm que recebe links e dispara posts." },
 };
 
-export function getPublicNodeHelp(system: SystemId, nodeId: string): NodeHelp | null {
-  const base = PUBLIC[`${system}:${nodeId}`];
+export function getPublicNodeHelp(system: SystemId, nodeId: string, locale: MonitorLocale = "pt"): NodeHelp | null {
+  const key = `${system}:${nodeId}`;
+  const base = locale === "en" ? PUBLIC_HELP_EN[key] : PUBLIC[key];
   return base ? { what: base.what } : null;
 }

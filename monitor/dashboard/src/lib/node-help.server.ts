@@ -1,5 +1,7 @@
 import "server-only";
 
+import { TEAM_HELP_EN, serviceAccountExtraEn } from "./i18n/help-en";
+import type { MonitorLocale } from "./locale-types";
 import type { NodeHelp } from "./node-help-types";
 import type { NodeState, SystemId } from "./types";
 
@@ -102,12 +104,20 @@ const TEAM: Record<string, NodeHelp> = {
   "content-pipeline:farmext": { what: "Painel externo da phone farm que recebe links e dispara posts." },
 };
 
-export function getTeamNodeHelp(system: SystemId, nodeId: string, nodeState?: NodeState): NodeHelp | null {
-  const base = TEAM[`${system}:${nodeId}`];
+export function getTeamNodeHelp(
+  system: SystemId,
+  nodeId: string,
+  nodeState?: NodeState,
+  locale: MonitorLocale = "pt",
+): NodeHelp | null {
+  const key = `${system}:${nodeId}`;
+  const src = locale === "en" ? TEAM_HELP_EN : TEAM;
+  const base = src[key];
   if (!base) return null;
   const copy = { ...base };
   if (nodeState?.saEmail && (nodeId === "sheets" || nodeId === "drive")) {
-    copy.extra = `Conta de serviço (e-mail): ${nodeState.saEmail}`;
+    copy.extra =
+      locale === "en" ? serviceAccountExtraEn(nodeState.saEmail) : `Conta de serviço (e-mail): ${nodeState.saEmail}`;
   }
   return copy;
 }

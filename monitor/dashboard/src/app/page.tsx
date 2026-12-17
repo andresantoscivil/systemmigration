@@ -1,7 +1,9 @@
 import { headers } from "next/headers";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { LoadingMap } from "@/components/LoadingMap";
 import { MonitorApp } from "@/components/MonitorApp";
+import { LocaleProvider } from "@/lib/locale-context";
 import { loadState } from "@/lib/state";
 
 async function LiveMap() {
@@ -10,18 +12,12 @@ async function LiveMap() {
   return <MonitorApp initial={payload} />;
 }
 
-function Loading() {
-  return (
-    <div className="flex h-dvh items-center justify-center bg-[#070a12] text-sm text-slate-500">
-      Carregando o mapa…
-    </div>
-  );
-}
-
 export default function Page() {
   return (
-    <Suspense fallback={<Loading />}>
-      <LiveMap />
-    </Suspense>
+    <LocaleProvider>
+      <Suspense fallback={<LoadingMap />}>
+        <LiveMap />
+      </Suspense>
+    </LocaleProvider>
   );
 }
