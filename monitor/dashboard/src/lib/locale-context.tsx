@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { LOCALE_STORAGE_KEY, type MonitorLocale, parseLocale } from "./locale-types";
 
@@ -17,27 +18,60 @@ function applyDocumentLang(locale: MonitorLocale) {
   }
 }
 
-export function LocaleProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<MonitorLocale>("pt");
+function syncUrl(router: ReturnType<typeof useRouter>, pathname: string, locale: MonitorLocale) {
+  if (locale === "en" && pathname !== "/en") {
+    router.replace("/en");
+    return;
+  }
+  if (locale === "pt" && pathname === "/en") {
+    router.replace("/");
+  }
+}
+
+export function LocaleProvider({
+  children,
+  routeLocale,
+}: {
+  children: ReactNode;
+  routeLocale?: MonitorLocale;
+}) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [locale, setLocaleState] = useState<MonitorLocale>(routeLocale ?? "pt");
 
   useEffect(() => {
-    try {
-      setLocaleState(parseLocale(localStorage.getItem(LOCALE_STORAGE_KEY)));
-    } catch {
-      /* ignore */
+    if (routeLocale === "en" || pathname === "/en") {
+      setLocaleState("en");
+      applyDocumentLang("en");
+      try {
+        localStorage.setItem(LOCALE_STORAGE_KEY, "en");
+      } catch {
+        /* ignore */
+      }
+      return;
     }
-    applyDocumentLang(parseLocale(localStorage.getItem(LOCALE_STORAGE_KEY)));
-  }, []);
+    try {
+      const stored = parseLocale(localStorage.getItem(LOCALE_STORAGE_KEY));
+      setLocaleState(stored);
+      applyDocumentLang(stored);
+    } catch {
+      applyDocumentLang("pt");
+    }
+  }, [routeLocale, pathname]);
 
-  const setLocale = useCallback((next: MonitorLocale) => {
-    setLocaleState(next);
-    applyDocumentLang(next);
-    try {
-      localStorage.setItem(LOCALE_STORAGE_KEY, next);
-    } catch {
-      /* ignore */
-    }
-  }, []);
+  const setLocale = useCallback(
+    (next: MonitorLocale) => {
+      setLocaleState(next);
+      applyDocumentLang(next);
+      try {
+        localStorage.setItem(LOCALE_STORAGE_KEY, next);
+      } catch {
+        /* ignore */
+      }
+      syncUrl(router, pathname, next);
+    },
+    [pathname, router],
+  );
 
   const toggleLocale = useCallback(() => {
     setLocale(locale === "pt" ? "en" : "pt");

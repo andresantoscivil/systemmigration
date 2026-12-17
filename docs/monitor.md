@@ -12,7 +12,7 @@ O app fica em [`monitor/dashboard`](../monitor/dashboard). A varredura que alime
 - Anel do balão: verde (normal), amarelo (atenção), vermelho (falha), cinza (sem dado ou parado de propósito).
 - O número no canto do balão é quantos problemas estão abertos ali.
 - Clique no balão: a frase atual, as últimas 24 h e cada ocorrência (hora em BRT, resumo e um trecho curto do log).
-- No topo, **English** / **Português** alterna todo o mapa (interface, ajuda, alertas da varredura e assessor); a escolha fica salva no navegador.
+- No topo, **English** / **Português** alterna todo o mapa (interface, ajuda, alertas da varredura e assessor); a escolha fica salva no navegador e, em inglês, a URL vira `/en` (ex.: link direto para o chefe).
 - A lista à esquerda junta os problemas dos dois sistemas. "Só problemas" esmaece o que está normal.
 - Se a última varredura tiver mais de 40 minutos, aparece a faixa "sem varredura".
 
