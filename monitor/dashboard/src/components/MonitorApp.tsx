@@ -9,7 +9,7 @@ import {
   ReactFlowProvider,
   type Edge,
 } from "@xyflow/react";
-import { AlertTriangle, ChevronDown, Filter, RefreshCw, Radar } from "lucide-react";
+import { AlertTriangle, ChevronDown, Download, Filter, RefreshCw, Radar } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { SYSTEM_MAPS, SYSTEM_ORDER } from "@/lib/maps";
 import { STATUS_COLOR, duration, formatBRT, minutesSince, relative, sortIncidents, worst } from "@/lib/format";
@@ -144,6 +144,14 @@ export function MonitorApp({ initial }: { initial: StatePayload }) {
           >
             <RefreshCw size={14} className={refreshing ? "animate-spin" : ""} />
           </button>
+          <a
+            href="/janelinha/hive-janelinha.zip"
+            download="hive-janelinha.zip"
+            title="Extrair no Windows e abrir Abrir-Janelinha.cmd — luz verde ou vermelha, aviso a cada hora."
+            className="flex items-center gap-1.5 rounded-xl border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-emerald-100 transition hover:bg-emerald-400/15"
+          >
+            <Download size={13} /> Baixar janelinha
+          </a>
         </div>
       </header>
 

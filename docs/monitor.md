@@ -33,6 +33,10 @@ Os logs do IGsystem não têm horário, então a varredura guarda o tamanho de c
 - Código dos sistemas, nomes de contas e valores de segredo. O script corta e-mails, tokens e nomes entre colchetes antes de devolver o texto.
 - Alertas no celular e qualquer correção automática.
 
+## Janelinha no Windows
+
+No mapa, use **Baixar janelinha** (`/janelinha/hive-janelinha.zip`). No Windows 10 ou 11: extraia a pasta, abra `Abrir-Janelinha.cmd`. A faixa fica sempre por cima com **IGSystem** e **Pipeline** (verde ou vermelho). Clique no nome para ver a frase do erro. O Windows avisa quando um problema abre e repete o aviso a cada hora enquanto ele continuar. Os fontes estão em [`monitor/widget`](../monitor/widget); o zip é gerado com `monitor/widget/build-zip.sh`.
+
 ## Como pausar
 
 Não há tarefa no servidor. Para parar as varreduras, peça ao agente para cancelar o timer de 30 minutos. O app continua abrindo com o último estado.
