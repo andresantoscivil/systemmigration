@@ -22,7 +22,7 @@ Nada é instalado no servidor e nenhuma pasta de produção é alterada.
 1. A cada 30 minutos o agente pede uma varredura ao worker que já está no servidor.
 2. O worker roda `monitor/scan/scan.py` com o Python embarcado do Content Pipeline (`C:\Hive\content-pipeline\runtime\python\python.exe`). O script só lê: HTTP local, `/ready` dos túneis, processos, bancos SQLite em `?mode=ro` e o trecho novo de cada log.
 3. O resultado volta para cá. `merge.py` junta no `monitor/data/state.json` do branch `cursor/monitor-data-136a`: problema repetido atualiza o mesmo item; some sozinho depois de duas varreduras sem aparecer.
-4. O app lê esse arquivo pela API do GitHub. Sem o token, continua no levantamento inicial.
+4. O app lê esse arquivo direto, sem token. Se a leitura falhar, continua no levantamento inicial.
 
 Uma vez por hora a varredura também testa a chave do Google (gera um token e descarta) e o saldo da TikHub (`get_user_info`, grátis). Saldo abaixo de US$ 100 fica em atenção.
 
@@ -43,8 +43,4 @@ Não há tarefa no servidor. Para parar as varreduras, peça ao agente para canc
 2. O `id` do balão precisa existir em `monitor/dashboard/src/lib/maps.ts`.
 3. Um teste em `monitor/scan/tests/test_scan.py` com banco ou HTTP falso. Rodar com `python3 -m unittest discover -s monitor/scan/tests`.
 
-## Segredo do app
-
-`MONITOR_GITHUB_TOKEN`: token do GitHub só de leitura deste repositório, para o app buscar `monitor/data/state.json`. Cadastre em Apps > App Secrets. Sem ele o mapa abre no levantamento inicial.
-
-O repositório é público, então o `state.json` do branch de dados também é público (o mesmo tipo de informação que já está na documentação). O app em si abre só para você.
+O repositório é público, então o `state.json` do branch de dados também é público (o mesmo tipo de informação que já está na documentação). O app em si abre só para você. Não há token.

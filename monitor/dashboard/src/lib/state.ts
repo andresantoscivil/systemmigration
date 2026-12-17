@@ -13,26 +13,17 @@ function isMonitorState(value: unknown): value is MonitorState {
 }
 
 export async function loadState(): Promise<StatePayload> {
-  const token = process.env.MONITOR_GITHUB_TOKEN?.trim() ?? "";
-  if (token === "") {
-    return { state: seed as MonitorState, source: "seed" };
-  }
   const repo = process.env.MONITOR_DATA_REPO?.trim() || DEFAULT_REPO;
   const ref = process.env.MONITOR_DATA_REF?.trim() || DEFAULT_REF;
-  const url = `https://api.github.com/repos/${repo}/contents/${STATE_PATH}?ref=${encodeURIComponent(ref)}`;
+  const url = `https://raw.githubusercontent.com/${repo}/${ref}/${STATE_PATH}`;
   try {
     const res = await fetch(url, {
-      headers: {
-        Accept: "application/vnd.github.raw+json",
-        Authorization: `Bearer ${token}`,
-        "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "hive-monitor",
-      },
+      headers: { "User-Agent": "hive-monitor" },
       cache: "no-store",
       signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) {
-      return { state: seed as MonitorState, source: "seed", error: `GitHub respondeu ${res.status}` };
+      return { state: seed as MonitorState, source: "seed", error: `o arquivo ao vivo respondeu ${res.status}` };
     }
     const data: unknown = await res.json();
     if (!isMonitorState(data)) {
@@ -40,6 +31,6 @@ export async function loadState(): Promise<StatePayload> {
     }
     return { state: data, source: "github" };
   } catch {
-    return { state: seed as MonitorState, source: "seed", error: "Não foi possível falar com o GitHub" };
+    return { state: seed as MonitorState, source: "seed", error: "não foi possível ler o arquivo ao vivo" };
   }
 }

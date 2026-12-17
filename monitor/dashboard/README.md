@@ -9,4 +9,4 @@ npm install
 npm run dev
 ```
 
-Sem `MONITOR_GITHUB_TOKEN` o app abre no levantamento inicial de 17/12.
+O app lê o estado ao vivo do branch público `cursor/monitor-data-136a`. Se essa leitura falhar, abre no levantamento inicial de 17/12.
