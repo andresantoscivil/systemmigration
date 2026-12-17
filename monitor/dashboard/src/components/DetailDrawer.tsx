@@ -1,7 +1,8 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { X } from "lucide-react";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { usePersistedFlag } from "@/lib/use-persisted-flag";
 import type { MapNode } from "@/lib/maps";
 import { STATUS_COLOR, STATUS_LABEL, formatBRT, relative, sortIncidents } from "@/lib/format";
 import type { Incident, NodeState, ScanRecord, Status, SystemId } from "@/lib/types";
@@ -24,6 +25,8 @@ interface Props {
 }
 
 export function DetailDrawer({ system, node, nodeState, incidents, scans, now, teamView, onClose }: Props) {
+  const [expanded, setExpanded] = usePersistedFlag("hive-monitor-drawer-expanded", true);
+
   return (
     <AnimatePresence>
       {node ? (
@@ -33,25 +36,89 @@ export function DetailDrawer({ system, node, nodeState, incidents, scans, now, t
           animate={{ x: 0, opacity: 1 }}
           exit={{ x: 40, opacity: 0 }}
           transition={{ type: "spring", stiffness: 320, damping: 32 }}
-          className="absolute inset-y-3 right-3 z-20 flex w-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-3xl border border-white/10 bg-slate-950/85 shadow-2xl backdrop-blur-xl sm:w-[420px]"
+          className={`absolute inset-y-3 right-3 z-20 flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-slate-950/85 shadow-2xl backdrop-blur-xl ${
+            expanded ? "w-[calc(100%-1.5rem)] sm:w-[340px]" : "w-12"
+          }`}
         >
-          <DrawerBody
-            system={system}
-            node={node}
-            nodeState={nodeState}
-            incidents={incidents}
-            scans={scans}
-            now={now}
-            teamView={teamView}
-            onClose={onClose}
-          />
+          {expanded ? (
+            <DrawerBody
+              system={system}
+              node={node}
+              nodeState={nodeState}
+              incidents={incidents}
+              scans={scans}
+              now={now}
+              teamView={teamView}
+              onClose={onClose}
+              onMinimize={() => setExpanded(false)}
+            />
+          ) : (
+            <DrawerRail
+              node={node}
+              nodeState={nodeState}
+              onExpand={() => setExpanded(true)}
+              onClose={onClose}
+            />
+          )}
         </motion.aside>
       ) : null}
     </AnimatePresence>
   );
 }
 
-function DrawerBody({ system, node, nodeState, incidents, scans, now, teamView, onClose }: Props & { node: MapNode }) {
+function DrawerRail({
+  node,
+  nodeState,
+  onExpand,
+  onClose,
+}: {
+  node: MapNode;
+  nodeState?: NodeState;
+  onExpand: () => void;
+  onClose: () => void;
+}) {
+  const status: Status | null = node.kind === "actor" ? null : (nodeState?.status ?? "desconhecido");
+  const color = status ? STATUS_COLOR[status] : "#64748b";
+  return (
+    <div className="flex h-full flex-col items-center py-3">
+      <button
+        type="button"
+        onClick={onExpand}
+        className="rounded-xl p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-slate-100"
+        aria-label="Expandir detalhes"
+      >
+        <ChevronLeft size={18} />
+      </button>
+      <span className="mt-2 h-2 w-2 shrink-0 rounded-full" style={{ background: color, boxShadow: `0 0 10px ${color}` }} />
+      <p
+        className="mt-3 flex-1 px-1 text-center text-[10px] font-medium leading-snug text-slate-300 [writing-mode:vertical-rl]"
+        title={node.label}
+      >
+        {node.label}
+      </p>
+      <button
+        type="button"
+        onClick={onClose}
+        className="mt-2 rounded-xl p-1.5 text-slate-500 transition hover:bg-white/10 hover:text-slate-200"
+        aria-label="Fechar"
+      >
+        <X size={16} />
+      </button>
+    </div>
+  );
+}
+
+function DrawerBody({
+  system,
+  node,
+  nodeState,
+  incidents,
+  scans,
+  now,
+  teamView,
+  onClose,
+  onMinimize,
+}: Props & { node: MapNode; onMinimize: () => void }) {
   const Icon = ICONS[node.icon];
   const status: Status | null = node.kind === "actor" ? null : (nodeState?.status ?? "desconhecido");
   const color = status ? STATUS_COLOR[status] : "#64748b";
@@ -88,13 +155,24 @@ function DrawerBody({ system, node, nodeState, incidents, scans, now, teamView, 
             <h2 className="text-lg font-semibold text-slate-50">{node.label}</h2>
             <p className="text-sm text-slate-400">{node.about}</p>
           </div>
-          <button
-            onClick={onClose}
-            className="rounded-full p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-slate-100"
-            aria-label="Fechar"
-          >
-            <X size={18} />
-          </button>
+          <div className="flex shrink-0 gap-0.5">
+            <button
+              type="button"
+              onClick={onMinimize}
+              className="rounded-full p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-slate-100"
+              aria-label="Recolher painel"
+            >
+              <ChevronRight size={18} />
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-full p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-slate-100"
+              aria-label="Fechar"
+            >
+              <X size={18} />
+            </button>
+          </div>
         </div>
         {status ? (
           <div className="relative mt-4 rounded-2xl border border-white/5 bg-white/[0.03] p-4">

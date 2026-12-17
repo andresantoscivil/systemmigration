@@ -1,7 +1,8 @@
 "use client";
 
 import { HelpCircle } from "lucide-react";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { formatHelpCard } from "@/lib/node-help-types";
 import { getPublicNodeHelp } from "@/lib/node-help-public";
 import type { NodeHelp } from "@/lib/node-help-types";
@@ -17,8 +18,9 @@ interface Props {
 export function BalloonHelp({ system, nodeId, nodeState, teamDetail }: Props) {
   const [help, setHelp] = useState<NodeHelp | null>(() => getPublicNodeHelp(system, nodeId));
   const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
   const tipId = useId();
+  const [pos, setPos] = useState<{ top: number; left: number; width: number } | null>(null);
 
   const close = useCallback(() => setOpen(false), []);
 
@@ -41,40 +43,74 @@ export function BalloonHelp({ system, nodeId, nodeState, teamDetail }: Props) {
     };
   }, [teamDetail, open, system, nodeId, nodeState?.saEmail]);
 
+  const reposition = useCallback(() => {
+    const el = btnRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const w = Math.min(280, window.innerWidth - 16);
+    let left = r.left;
+    if (left + w > window.innerWidth - 8) left = window.innerWidth - w - 8;
+    setPos({ top: r.bottom + 6, left: Math.max(8, left), width: w });
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!open) {
+      setPos(null);
+      return;
+    }
+    reposition();
+    window.addEventListener("scroll", reposition, true);
+    window.addEventListener("resize", reposition);
+    return () => {
+      window.removeEventListener("scroll", reposition, true);
+      window.removeEventListener("resize", reposition);
+    };
+  }, [open, reposition]);
+
   useEffect(() => {
     if (!open) return;
-    const onDoc = (ev: MouseEvent | TouchEvent) => {
-      if (rootRef.current && !rootRef.current.contains(ev.target as Node)) close();
-    };
     const onKey = (ev: KeyboardEvent) => {
       if (ev.key === "Escape") close();
     };
-    document.addEventListener("mousedown", onDoc);
-    document.addEventListener("touchstart", onDoc);
     document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDoc);
-      document.removeEventListener("touchstart", onDoc);
-      document.removeEventListener("keydown", onKey);
-    };
+    return () => document.removeEventListener("keydown", onKey);
   }, [open, close]);
 
   if (!help) return null;
 
   const text = formatHelpCard(help);
 
+  const tooltip =
+    open && pos
+      ? createPortal(
+          <div
+            id={tipId}
+            role="tooltip"
+            className="pointer-events-none fixed z-[9999] rounded-2xl border border-white/10 bg-slate-950/98 p-3 text-left text-[11px] leading-relaxed text-slate-200 shadow-2xl ring-1 ring-white/5 backdrop-blur-md"
+            style={{ top: pos.top, left: pos.left, width: pos.width }}
+          >
+            {text.split("\n\n").map((para, i) => (
+              <p key={i} className={i ? "mt-2 text-slate-300" : "text-slate-100"}>
+                {para}
+              </p>
+            ))}
+          </div>,
+          document.body,
+        )
+      : null;
+
   return (
     <div
-      ref={rootRef}
-      className="absolute left-2 top-2 z-10"
+      className={`absolute left-2 top-2 ${open ? "z-[100]" : "z-10"}`}
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}
     >
       <button
+        ref={btnRef}
         type="button"
         aria-expanded={open}
         aria-describedby={open ? tipId : undefined}
-        className="flex h-6 w-6 items-center justify-center rounded-full border border-white/15 bg-slate-900/90 text-sky-300/90 shadow-sm transition hover:border-sky-400/40 hover:bg-slate-800 hover:text-sky-200"
+        className="flex h-6 w-6 items-center justify-center rounded-full border border-white/15 bg-slate-900/95 text-sky-300/90 shadow-md transition hover:border-sky-400/40 hover:bg-slate-800 hover:text-sky-200"
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => {
           e.stopPropagation();
@@ -84,20 +120,7 @@ export function BalloonHelp({ system, nodeId, nodeState, teamDetail }: Props) {
         <HelpCircle size={13} strokeWidth={2.25} />
         <span className="sr-only">Ajuda sobre este componente</span>
       </button>
-      {open ? (
-        <div
-          id={tipId}
-          role="tooltip"
-          className="pointer-events-none absolute left-0 top-full z-30 mt-1.5 w-[min(280px,calc(100vw-2rem))] rounded-xl border border-white/10 bg-slate-950/95 p-3 text-left text-[11px] leading-relaxed text-slate-200 shadow-xl backdrop-blur-md"
-          onPointerDown={(e) => e.stopPropagation()}
-        >
-          {text.split("\n\n").map((para, i) => (
-            <p key={i} className={i ? "mt-2 text-slate-300" : "text-slate-100"}>
-              {para}
-            </p>
-          ))}
-        </div>
-      ) : null}
+      {tooltip}
     </div>
   );
 }

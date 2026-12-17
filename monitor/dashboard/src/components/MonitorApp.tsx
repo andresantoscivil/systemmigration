@@ -9,8 +9,9 @@ import {
   ReactFlowProvider,
   type Edge,
 } from "@xyflow/react";
-import { AlertTriangle, ChevronDown, Download, Filter, RefreshCw, Radar } from "lucide-react";
+import { AlertTriangle, ChevronDown, Download, Filter, PanelLeftClose, PanelLeftOpen, RefreshCw, Radar } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { usePersistedFlag } from "@/lib/use-persisted-flag";
 import { SYSTEM_MAPS, SYSTEM_ORDER } from "@/lib/maps";
 import { STATUS_COLOR, duration, formatBRT, minutesSince, relative, sortIncidents, worst } from "@/lib/format";
 import type { Incident, ScanRecord, StatePayload, Status, SystemId } from "@/lib/types";
@@ -27,6 +28,7 @@ export function MonitorApp({ initial }: { initial: StatePayload }) {
   const [onlyProblems, setOnlyProblems] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [refreshing, setRefreshing] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = usePersistedFlag("hive-monitor-sidebar-open", true);
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
@@ -173,18 +175,62 @@ export function MonitorApp({ initial }: { initial: StatePayload }) {
       ) : null}
 
       <main className="relative flex min-h-0 flex-1">
-        <aside className="relative z-10 hidden w-[340px] shrink-0 flex-col border-r border-white/5 bg-slate-950/40 lg:flex">
-          <div className="border-b border-white/5 p-5">
-            <h2 className="text-xl font-semibold tracking-tight text-slate-50">{map.title}</h2>
-            <p className="mt-0.5 text-xs text-slate-400">{map.tagline}</p>
-            {lastScan ? (
-              <p className="mt-3 text-xs text-slate-500">
-                {lastScanStatus.has("falha") || lastScanStatus.has("atencao") ? lastScan.summary : "Tudo normal na última varredura."}
-              </p>
-            ) : null}
-            <ScanStrip scans={state.scans} system={system} />
-          </div>
-          <IncidentList incidents={openIncidents} now={now} onPick={selectNode} />
+        <aside
+          className={`relative z-10 hidden shrink-0 flex-col border-r border-white/5 bg-slate-950/40 transition-[width] duration-200 lg:flex ${
+            sidebarOpen ? "w-[260px]" : "w-11"
+          }`}
+        >
+          {sidebarOpen ? (
+            <>
+              <div className="border-b border-white/5 p-4">
+                <div className="flex items-start gap-2">
+                  <div className="min-w-0 flex-1">
+                    <h2 className="text-lg font-semibold tracking-tight text-slate-50">{map.title}</h2>
+                    <p className="mt-0.5 text-[11px] text-slate-500">{map.tagline}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSidebarOpen(false)}
+                    className="shrink-0 rounded-xl p-1.5 text-slate-500 transition hover:bg-white/5 hover:text-slate-200"
+                    aria-label="Recolher painel esquerdo"
+                  >
+                    <PanelLeftClose size={16} />
+                  </button>
+                </div>
+                {lastScan ? (
+                  <p className="mt-2 line-clamp-2 text-[11px] text-slate-500">
+                    {lastScanStatus.has("falha") || lastScanStatus.has("atencao") ? lastScan.summary : "Tudo normal na última varredura."}
+                  </p>
+                ) : null}
+                <ScanStrip scans={state.scans} system={system} />
+              </div>
+              <IncidentList incidents={openIncidents} now={now} onPick={selectNode} />
+            </>
+          ) : (
+            <div className="flex flex-1 flex-col items-center py-3">
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(true)}
+                className="rounded-xl p-2 text-slate-400 transition hover:bg-white/5 hover:text-slate-100"
+                aria-label="Abrir painel esquerdo"
+                title="Problemas abertos"
+              >
+                <PanelLeftOpen size={18} />
+              </button>
+              {openIncidents.length > 0 ? (
+                <span
+                  className="mt-2 flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-semibold text-slate-950"
+                  style={{ background: STATUS_COLOR.atencao }}
+                  title={`${openIncidents.length} problema(s) aberto(s)`}
+                >
+                  {openIncidents.length > 9 ? "9+" : openIncidents.length}
+                </span>
+              ) : null}
+              <div className="mt-auto -rotate-90 whitespace-nowrap text-[9px] font-semibold uppercase tracking-[0.2em] text-slate-600">
+                Problemas
+              </div>
+            </div>
+          )}
         </aside>
 
         <section className="relative min-w-0 flex-1">
