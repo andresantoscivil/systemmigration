@@ -199,17 +199,14 @@ function Show-ProblemPopup([string]$Title, [string[]]$Messages) {
   [System.Windows.MessageBox]::Show($text, $Title, 'OK', 'Warning') | Out-Null
 }
 
-Add-Type @"
-using System;
-using System.Runtime.InteropServices;
-public class HiveWin32 {
-  [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
-  public static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
-  public const uint SWP_NOMOVE = 0x0002;
-  public const uint SWP_NOSIZE = 0x0001;
-  public const uint SWP_NOACTIVATE = 0x0010;
+# Windows PowerShell 5.1 treats a line that starts with the using keyword as a
+# parse-time directive (even inside a here-string), which aborts this overlay.
+# -MemberDefinition already adds InteropServices, so C# usings are not needed.
+if (-not ('HiveNative.Win32' -as [type])) {
+  Add-Type -Namespace HiveNative -Name Win32 -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);'
 }
-"@
+$script:HwndTopmost = [IntPtr](-1)
+$script:SwpKeepPlace = [uint32](0x0001 -bor 0x0002 -bor 0x0010) # NOSIZE | NOMOVE | NOACTIVATE
 
 [void][System.Reflection.Assembly]::LoadWithPartialName('PresentationFramework')
 [void][System.Reflection.Assembly]::LoadWithPartialName('PresentationCore')
@@ -351,7 +348,7 @@ $timer.Add_Tick({
     Apply-State $st
     $h = (New-Object System.Windows.Interop.WindowInteropHelper($win)).Handle
     if ($h -ne [IntPtr]::Zero) {
-      [HiveWin32]::SetWindowPos($h, [HiveWin32]::HWND_TOPMOST, 0, 0, 0, 0, [HiveWin32]::SWP_NOMOVE -bor [HiveWin32]::SWP_NOSIZE -bor [HiveWin32]::SWP_NOACTIVATE) | Out-Null
+      [HiveNative.Win32]::SetWindowPos($h, $script:HwndTopmost, 0, 0, 0, 0, $script:SwpKeepPlace) | Out-Null
     }
   } catch {
     # mantém último estado na tela

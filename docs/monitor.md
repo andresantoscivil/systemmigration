@@ -39,7 +39,7 @@ Os logs do IGsystem não têm horário, então a varredura guarda o tamanho de c
 
 ## Janelinha no Windows
 
-No mapa, use **Baixar janelinha** (`/janelinha/hive-janelinha.zip`). No Windows 10 ou 11: extraia a pasta, abra `Abrir-Janelinha.cmd`. A faixa fica sempre por cima com **IGSystem** e **Pipeline** (verde ou vermelho). Clique no nome para ver a frase do erro. O Windows avisa quando um problema abre e repete o aviso a cada hora enquanto ele continuar. Os fontes estão em [`monitor/widget`](../monitor/widget); o zip é gerado com `monitor/widget/build-zip.sh`.
+No mapa, use **Baixar janelinha** (`/janelinha/hive-janelinha.zip`). No Windows 10 ou 11: extraia a pasta, abra `Abrir-Janelinha.cmd`. A faixa fica sempre por cima com **IGSystem** e **Pipeline** (verde ou vermelho). Clique no nome para ver a frase do erro. O Windows avisa quando um problema abre e repete o aviso a cada hora enquanto ele continuar. Os fontes estão em [`monitor/widget`](../monitor/widget); o zip é gerado com `monitor/widget/build-zip.sh`. Se o terminal mostrar `ParserError` / `using`, apague a pasta antiga e extraia de novo este zip (o PowerShell 5.1 do Windows trata `using` no começo da linha como diretiva, mesmo dentro de um here-string).
 
 ## Como pausar
 

@@ -9,4 +9,6 @@ Hive Monitor — janelinha para Windows 10/11
 4. Clique em IGSystem ou Pipeline para ver a frase do erro.
 5. O Windows avisa na hora e de hora em hora enquanto o problema continuar.
 
+Se o terminal abrir com texto vermelho (ParserError), apague a pasta extraída, baixe de novo o zip no mapa e extraia outra vez.
+
 Não precisa instalar Python. Pode fechar com o botão ×.
