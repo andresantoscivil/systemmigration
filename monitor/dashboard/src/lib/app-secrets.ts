@@ -1,8 +1,8 @@
 import "server-only";
 
-/** Public-app guest gate (personal App Secret). Legacy name accepted during migration. */
+/** Public-app guest gate (personal App Secret `ADMIN_PASSWORD`). */
 export function adminGuestPassword(): string | undefined {
-  const v = process.env.ADMIN_PASSWORD?.trim() || process.env.MONITOR_ADMIN_PASSWORD?.trim();
+  const v = process.env.ADMIN_PASSWORD?.trim();
   return v || undefined;
 }
 
