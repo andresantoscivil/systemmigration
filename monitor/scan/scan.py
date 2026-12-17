@@ -76,11 +76,15 @@ class Scan:
         self._procs = params.get("procs")
 
     # ---- result helpers -------------------------------------------------
-    def node(self, system, node_id, status, msg):
-        prev = self.nodes[system].get(node_id)
+    def node(self, system, node_id, status, msg, **extra):
+        prev = self.nodes[system].get(node_id) or {}
         rank = {"ok": 0, "desconhecido": 1, "atencao": 2, "falha": 3}
-        if prev is None or rank[status] > rank[prev["s"]]:
-            self.nodes[system][node_id] = {"s": status, "m": msg}
+        merged = dict(prev)
+        merged.update({k: v for k, v in extra.items() if v})
+        if not prev or rank[status] >= rank[prev.get("s", "ok")]:
+            merged["s"] = status
+            merged["m"] = msg
+        self.nodes[system][node_id] = merged
 
     def issue(self, system, node_id, code, sev, msg, evidence=None, n=0, hourly=False):
         self.issues.append({
@@ -119,6 +123,7 @@ class Scan:
         self.guarded(IG, "watchdog", lambda: self.watchdog_node(IG))
         self.guarded(IG, "worker", self.ig_runs)
         self.guarded(IG, "db", self.ig_db)
+        self._annotate_ig_sheets_email()
         if self.hourly:
             self.guarded(IG, "sheets", self.ig_google)
             self.guarded(IG, "tikhub", self.ig_tikhub)
@@ -228,9 +233,26 @@ class Scan:
         else:
             self.node(IG, "db", "ok", f"Banco legível, {mb(size)} (WAL {mb(wal_size)}).")
 
+    def _annotate_ig_sheets_email(self):
+        try:
+            with open(self.paths["ig_google_sa"], encoding="utf-8-sig") as fh:
+                email = (json.load(fh).get("client_email") or "").strip()
+        except OSError:
+            email = ""
+        if not email:
+            return
+        if "sheets" not in self.nodes[IG]:
+            self.node(IG, "sheets", "desconhecido", "Conta Google Sheets (sem teste de token nesta varredura).", e=email)
+        else:
+            self.nodes[IG]["sheets"]["e"] = email
+
     def ig_google(self):
         with open(self.paths["ig_google_sa"], encoding="utf-8-sig") as fh:
             info = json.load(fh)
+        email = (info.get("client_email") or "").strip()
+        if email:
+            self.nodes[IG].setdefault("sheets", {"s": "desconhecido", "m": ""})
+            self.nodes[IG]["sheets"]["e"] = email
         ok, detail = google_token(info, "https://www.googleapis.com/auth/spreadsheets.readonly")
         if ok:
             self.node(IG, "sheets", "ok", "A chave do Google foi aceita: as planilhas podem ser lidas.")
@@ -289,6 +311,7 @@ class Scan:
         self.guarded(CP, "pdb", self.cp_batches)
         self.guarded(CP, "sdb", self.cp_shipping)
         self.guarded(CP, "fdb", self.cp_farm)
+        self._annotate_cp_drive_email()
         if self.hourly:
             self.guarded(CP, "drive", self.cp_google)
 
@@ -409,8 +432,22 @@ class Scan:
         finally:
             db.close()
 
+    def _annotate_cp_drive_email(self):
+        env = read_env(self.paths["cp_google_env"])
+        email = (env.get("GOOGLE_SA_CLIENT_EMAIL") or "").strip()
+        if not email:
+            return
+        if "drive" not in self.nodes[CP]:
+            self.node(CP, "drive", "desconhecido", "Conta Google Drive (sem teste de token nesta varredura).", e=email)
+        else:
+            self.nodes[CP]["drive"]["e"] = email
+
     def cp_google(self):
         env = read_env(self.paths["cp_google_env"])
+        email = (env.get("GOOGLE_SA_CLIENT_EMAIL") or "").strip()
+        if email:
+            self.node(CP, "drive", self.nodes[CP].get("drive", {}).get("s", "desconhecido"),
+                      self.nodes[CP].get("drive", {}).get("m", "Google Drive."), e=email)
         info = {
             "type": "service_account",
             "client_email": env.get("GOOGLE_SA_CLIENT_EMAIL", ""),

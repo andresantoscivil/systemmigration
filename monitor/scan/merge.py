@@ -37,7 +37,10 @@ def merge(state, scan):
     for system in SYSTEMS:
         state["nodes"].setdefault(system, {})
         for node_id, res in scan.get("nodes", {}).get(system, {}).items():
-            state["nodes"][system][node_id] = {"status": res["s"], "msg": res["m"], "checkedAt": at}
+            entry = {"status": res["s"], "msg": res["m"], "checkedAt": at}
+            if res.get("e"):
+                entry["saEmail"] = res["e"]
+            state["nodes"][system][node_id] = entry
 
     seen = set()
     by_key = {}

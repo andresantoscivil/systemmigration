@@ -5,6 +5,8 @@ export interface NodeState {
   status: Status;
   msg: string;
   checkedAt: string;
+  /** E-mail da conta de serviço Google (somente leitura da varredura). */
+  saEmail?: string;
 }
 
 export interface Incident {

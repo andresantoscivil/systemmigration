@@ -208,6 +208,7 @@ export function MonitorApp({ initial }: { initial: StatePayload }) {
             incidents={selectedNode ? state.incidents.filter((i) => i.system === system && i.node === selectedNode.id) : []}
             scans={state.scans}
             now={now}
+            teamView={!payload.restricted}
             onClose={() => setSelected(null)}
           />
         </section>
@@ -258,15 +259,18 @@ function SystemFlow({
           position: { x: n.x, y: n.y },
           selected: n.id === selected,
           data: {
+            system,
             node: n,
             status: st,
+            nodeState: nodeStates[n.id],
+            showHelp: !payload.restricted,
             openCount: incidents.length,
             fresh,
             dimmed: onlyProblems && (st === null || st === "ok" || st === "desconhecido"),
           },
         };
       }),
-    [map, nodeStates, payload.state.incidents, system, selected, onlyProblems, lastScanAt, now],
+    [map, nodeStates, payload.restricted, payload.state.incidents, system, selected, onlyProblems, lastScanAt, now],
   );
 
   const edges: Edge[] = useMemo(

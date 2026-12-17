@@ -160,6 +160,20 @@ class ScanTests(unittest.TestCase):
         p.update(overrides)
         return p
 
+    def test_service_account_email_on_every_scan(self):
+        sa = os.path.join(self.root, "sa.json")
+        with open(sa, "w", encoding="utf-8") as fh:
+            json.dump({"client_email": "robot@test.iam.gserviceaccount.com", "private_key": "x"}, fh)
+        env_path = os.path.join(self.root, "google.env")
+        with open(env_path, "w", encoding="utf-8") as fh:
+            fh.write("GOOGLE_SA_CLIENT_EMAIL=drive-bot@test.iam.gserviceaccount.com\nGOOGLE_SA_PRIVATE_KEY=x\n")
+        base_paths = self.params()["paths"]
+        base_paths["ig_google_sa"] = sa
+        base_paths["cp_google_env"] = env_path
+        result = scan.Scan(self.params(paths=base_paths)).run()
+        self.assertEqual(result["nodes"]["igsystem"]["sheets"]["e"], "robot@test.iam.gserviceaccount.com")
+        self.assertEqual(result["nodes"]["content-pipeline"]["drive"]["e"], "drive-bot@test.iam.gserviceaccount.com")
+
     def test_healthy_scan_has_no_issues(self):
         result = scan.Scan(self.params()).run()
         self.assertEqual(result["issues"], [])

@@ -5,7 +5,9 @@ import { X } from "lucide-react";
 import type { MapNode } from "@/lib/maps";
 import { STATUS_COLOR, STATUS_LABEL, formatBRT, relative, sortIncidents } from "@/lib/format";
 import type { Incident, NodeState, ScanRecord, Status, SystemId } from "@/lib/types";
+import { getNodeHelp, formatHelpCard } from "@/lib/node-help";
 import { ICONS } from "./icons";
+import { IncidentAdvisorChat } from "./IncidentAdvisorChat";
 
 interface Props {
   system: SystemId;
@@ -14,10 +16,11 @@ interface Props {
   incidents: Incident[];
   scans: ScanRecord[];
   now: number;
+  teamView: boolean;
   onClose: () => void;
 }
 
-export function DetailDrawer({ system, node, nodeState, incidents, scans, now, onClose }: Props) {
+export function DetailDrawer({ system, node, nodeState, incidents, scans, now, teamView, onClose }: Props) {
   return (
     <AnimatePresence>
       {node ? (
@@ -29,20 +32,30 @@ export function DetailDrawer({ system, node, nodeState, incidents, scans, now, o
           transition={{ type: "spring", stiffness: 320, damping: 32 }}
           className="absolute inset-y-3 right-3 z-20 flex w-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-3xl border border-white/10 bg-slate-950/85 shadow-2xl backdrop-blur-xl sm:w-[420px]"
         >
-          <DrawerBody system={system} node={node} nodeState={nodeState} incidents={incidents} scans={scans} now={now} onClose={onClose} />
+          <DrawerBody
+            system={system}
+            node={node}
+            nodeState={nodeState}
+            incidents={incidents}
+            scans={scans}
+            now={now}
+            teamView={teamView}
+            onClose={onClose}
+          />
         </motion.aside>
       ) : null}
     </AnimatePresence>
   );
 }
 
-function DrawerBody({ system, node, nodeState, incidents, scans, now, onClose }: Props & { node: MapNode }) {
+function DrawerBody({ system, node, nodeState, incidents, scans, now, teamView, onClose }: Props & { node: MapNode }) {
   const Icon = ICONS[node.icon];
   const status: Status | null = node.kind === "actor" ? null : (nodeState?.status ?? "desconhecido");
   const color = status ? STATUS_COLOR[status] : "#64748b";
   const list = sortIncidents(incidents);
   const key = `${system}:${node.id}`;
   const history = scans.slice(-48);
+  const help = teamView ? getNodeHelp(system, node.id, nodeState) : null;
 
   return (
     <>
@@ -77,6 +90,17 @@ function DrawerBody({ system, node, nodeState, incidents, scans, now, onClose }:
             </div>
             <p className="mt-2 text-[15px] leading-snug text-slate-100">{nodeState?.msg ?? "Ainda não verificado."}</p>
           </div>
+        ) : null}
+        {help ? (
+          <section className="relative mt-3 rounded-2xl border border-white/5 bg-white/[0.02] p-4 text-xs leading-relaxed text-slate-300">
+            {formatHelpCard(help)
+              .split("\n\n")
+              .map((para, i) => (
+                <p key={i} className={i ? "mt-2" : ""}>
+                  {para}
+                </p>
+              ))}
+          </section>
         ) : null}
       </div>
 
@@ -115,7 +139,7 @@ function DrawerBody({ system, node, nodeState, incidents, scans, now, onClose }:
           ) : (
             <ul className="space-y-3">
               {list.map((inc) => (
-                <IncidentCard key={inc.id} inc={inc} now={now} />
+                <IncidentCard key={inc.id} inc={inc} now={now} system={system} node={node} teamView={teamView} />
               ))}
             </ul>
           )}
@@ -125,7 +149,19 @@ function DrawerBody({ system, node, nodeState, incidents, scans, now, onClose }:
   );
 }
 
-function IncidentCard({ inc, now }: { inc: Incident; now: number }) {
+function IncidentCard({
+  inc,
+  now,
+  system,
+  node,
+  teamView,
+}: {
+  inc: Incident;
+  now: number;
+  system: SystemId;
+  node: MapNode;
+  teamView: boolean;
+}) {
   const color = inc.open ? STATUS_COLOR[inc.severity] : "#64748b";
   return (
     <li className={`rounded-2xl border p-4 ${inc.open ? "border-white/10 bg-white/[0.04]" : "border-white/5 bg-transparent"}`}>
@@ -148,6 +184,7 @@ function IncidentCard({ inc, now }: { inc: Incident; now: number }) {
         desde {formatBRT(inc.firstSeen)}
         {inc.firstSeen !== inc.lastSeen ? ` · até ${formatBRT(inc.lastSeen)}` : ""}
       </div>
+      {teamView ? <IncidentAdvisorChat system={system} node={node} incident={inc} /> : null}
     </li>
   );
 }
