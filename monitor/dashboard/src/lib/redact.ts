@@ -13,7 +13,7 @@ export function redactMonitorState(state: MonitorState): MonitorState {
       } else if (status === "desconhecido") {
         msg = "Sem leitura recente.";
       }
-      nodes[sys][id] = { ...n, msg };
+      nodes[sys][id] = { status, msg, checkedAt: n.checkedAt };
     }
   }
 
