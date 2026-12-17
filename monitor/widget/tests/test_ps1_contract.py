@@ -10,6 +10,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PS1 = ROOT / "HiveMonitor.ps1"
 PUBLIC = ROOT.parent / "dashboard" / "public" / "janelinha"
+LNK = "Hive Monitor.lnk"
+ICO = "hive-monitor.ico"
 USING_LINE = re.compile(r"^[ \t]*using\b", re.IGNORECASE)
 
 
@@ -53,20 +55,25 @@ class Ps1ContractTests(unittest.TestCase):
         self.assertIn(b"\r\n", raw)
         self.assertNotIn(b"\n", raw.replace(b"\r\n", b""))
 
-    def test_zip_uses_vbs_launcher_not_cmd(self):
+    def test_zip_uses_shortcut_not_vbs(self):
         zpath = PUBLIC / "hive-janelinha.zip"
         with zipfile.ZipFile(zpath) as zf:
             names = set(zf.namelist())
-            vbs_raw = zf.read("Abrir-Janelinha.vbs")
-        self.assertIn("Abrir-Janelinha.vbs", names)
+        self.assertIn(LNK, names)
+        self.assertIn(ICO, names)
+        self.assertNotIn("Abrir-Janelinha.vbs", names)
         self.assertNotIn("Abrir-Janelinha.cmd", names)
-        self.assertFalse(
-            vbs_raw.startswith(b"\xef\xbb\xbf"),
-            "VBScript fails on UTF-8 BOM (800A0408 invalid character at line 1)",
-        )
-        self.assertTrue(vbs_raw.startswith(b"Option Explicit\r\n"), vbs_raw[:24])
-        vbs = (ROOT / "Abrir-Janelinha.vbs").read_text(encoding="utf-8")
-        self.assertIn("WindowStyle Hidden", vbs)
+
+    def test_shortcut_launcher_args(self):
+        args = (ROOT / "package_assets.py").read_text(encoding="utf-8")
+        self.assertIn("WindowStyle Hidden", args)
+        self.assertIn("-STA -File", args)
+
+    def test_ps1_show_in_taskbar_and_startup_ui(self):
+        text = PS1.read_text(encoding="utf-8")
+        self.assertIn('ShowInTaskbar="True"', text)
+        self.assertIn("Iniciando", text)
+        self.assertIn("#01FFFFFF", text)
 
 
 if __name__ == "__main__":

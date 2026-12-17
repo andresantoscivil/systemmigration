@@ -3,6 +3,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 OUT="$ROOT/../dashboard/public/janelinha"
 mkdir -p "$OUT"
+
+python3 "$ROOT/package_assets.py" "$ROOT"
+
 python3 - "$ROOT" "$OUT" <<'PY'
 from pathlib import Path
 import sys
@@ -10,7 +13,12 @@ import zipfile
 
 root = Path(sys.argv[1])
 out = Path(sys.argv[2])
-names = ("HiveMonitor.ps1", "Abrir-Janelinha.vbs", "README.txt")
+names = (
+    "HiveMonitor.ps1",
+    "README.txt",
+    "hive-monitor.ico",
+    "Hive Monitor.lnk",
+)
 
 
 def to_crlf(data: bytes) -> bytes:
@@ -24,12 +32,11 @@ def to_win_ps1(data: bytes) -> bytes:
 
 
 def zip_payload(name: str, raw: bytes) -> bytes:
-    # VBScript rejects a UTF-8 BOM (error 800A0408 at line 1).
-    if name.endswith(".vbs"):
-        return to_crlf(raw)
     if name.endswith(".ps1"):
         return to_win_ps1(raw)
-    return to_crlf(raw)
+    if name.endswith(".txt"):
+        return to_crlf(raw)
+    return raw
 
 
 files = {}
@@ -46,8 +53,13 @@ with zipfile.ZipFile(zpath, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         info.external_attr = 0o644 << 16
         info.compress_type = zipfile.ZIP_DEFLATED
         zf.writestr(info, data)
-stale_cmd = out / "Abrir-Janelinha.cmd"
-if stale_cmd.is_file():
-    stale_cmd.unlink()
+
+for stale in (
+    "Abrir-Janelinha.cmd",
+    "Abrir-Janelinha.vbs",
+):
+    p = out / stale
+    if p.is_file():
+        p.unlink()
 print(f"Wrote {zpath} and loose files")
 PY

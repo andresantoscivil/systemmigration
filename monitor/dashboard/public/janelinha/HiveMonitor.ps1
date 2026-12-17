@@ -267,9 +267,11 @@ $xaml = @"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Hive Monitor" SizeToContent="WidthAndHeight"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
-        Topmost="True" ShowInTaskbar="False" ResizeMode="NoResize"
+        Topmost="True" ShowInTaskbar="True" ResizeMode="NoResize"
         Left="$left" Top="$top">
-  <StackPanel Orientation="Horizontal" Name="RootPanel" Background="Transparent" Margin="2">
+  <Grid Name="RootGrid">
+    <Border Name="DragChrome" Background="#01FFFFFF" Padding="12,8" Visibility="Collapsed" CornerRadius="8">
+      <StackPanel Orientation="Horizontal" Name="StatusPanel">
     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0" Name="IgRow">
       <Ellipse Name="IgLight" Width="11" Height="11" Fill="#22C55E" Margin="0,0,5,0" VerticalAlignment="Center"/>
       <TextBlock Name="IgCount" Text="" Foreground="#B91C1C" FontFamily="Segoe UI" FontSize="12" FontWeight="Bold" Margin="0,0,3,0" VerticalAlignment="Center" Visibility="Collapsed">
@@ -293,7 +295,14 @@ $xaml = @"
     <Button Name="BtnClose" Content="×" Width="18" Height="18" Padding="0" Margin="2,0,0,0"
             Background="Transparent" Foreground="#64748B" BorderThickness="0" Cursor="Hand"
             FontSize="14" FontWeight="Bold" ToolTip="Fechar" VerticalAlignment="Center"/>
-  </StackPanel>
+      </StackPanel>
+    </Border>
+    <Border Name="StartupPanel" Background="#F0FFFFFF" CornerRadius="10" Padding="18,12"
+            BorderBrush="#CBD5E1" BorderThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center">
+      <TextBlock Name="StartupText" Text="Iniciando…" FontFamily="Segoe UI" FontSize="13"
+                 Foreground="#334155" FontWeight="SemiBold"/>
+    </Border>
+  </Grid>
 </Window>
 "@
 
@@ -309,6 +318,31 @@ $CpLabel = $win.FindName('CpLabel')
 $IgLink = $win.FindName('IgLink')
 $CpLink = $win.FindName('CpLink')
 $BtnClose = $win.FindName('BtnClose')
+$StartupPanel = $win.FindName('StartupPanel')
+$DragChrome = $win.FindName('DragChrome')
+
+$icoPath = Join-Path $ScriptDir 'hive-monitor.ico'
+if (Test-Path $icoPath) {
+  try {
+    $win.Icon = [Windows.Media.Imaging.BitmapFrame]::Create((New-Object Uri((Resolve-Path -LiteralPath $icoPath).Path)))
+  } catch {}
+}
+
+$script:startupDone = $false
+function Complete-Startup {
+  if ($script:startupDone) { return }
+  $script:startupDone = $true
+  $StartupPanel.Visibility = 'Collapsed'
+  $DragChrome.Visibility = 'Visible'
+}
+
+$startupFallback = New-Object System.Windows.Threading.DispatcherTimer
+$startupFallback.Interval = [TimeSpan]::FromSeconds(2)
+$startupFallback.Add_Tick({
+  $startupFallback.Stop()
+  Complete-Startup
+})
+$startupFallback.Start()
 
 function Test-IsInteractiveChild($elem) {
   while ($elem) {
@@ -321,7 +355,7 @@ function Test-IsInteractiveChild($elem) {
 
 $win.Add_PreviewMouseLeftButtonDown({
   param($s, $e)
-  if (Test-IsInteractiveChild $_.OriginalSource) { return }
+  if (Test-IsInteractiveChild $e.OriginalSource) { return }
   try {
     $win.DragMove()
   } catch {
@@ -367,6 +401,7 @@ function Apply-State($State) {
   $script:lights['content-pipeline'] = Get-SystemLight $State 'content-pipeline'
   Set-SystemRow $IgLight $IgCount $script:lights['igsystem']
   Set-SystemRow $CpLight $CpCount $script:lights['content-pipeline']
+  Complete-Startup
 
   $last = Read-NotifyMap
   $planned = Plan-Notifications $State $last

@@ -39,7 +39,7 @@ Os logs do IGsystem não têm horário, então a varredura guarda o tamanho de c
 
 ## Janelinha no Windows
 
-No mapa, use **Baixar janelinha** (`/janelinha/hive-janelinha.zip`). No Windows 10 ou 11: extraia a pasta e dê dois cliques em `Abrir-Janelinha.vbs` (o PowerShell roda oculto, sem janela preta do CMD). A faixa fica sempre por cima, **sem fundo escuro**: ponto verde, amarelo ou vermelho; o número ao lado é quantos componentes estão em falha ou atenção. Clique no nome para o resumo; **↗** abre o site do sistema. O Windows avisa quando um problema abre e repete o aviso a cada hora enquanto ele continuar. Os fontes estão em [`monitor/widget`](../monitor/widget); o zip é gerado com `monitor/widget/build-zip.sh`.
+No mapa, use **Baixar janelinha** (`/janelinha/hive-janelinha.zip`). No Windows 10 ou 11: extraia a pasta e dê dois cliques no atalho **Hive Monitor** (ícone com dois pontos; PowerShell oculto, sem janela preta do CMD). A janela aparece na barra de tarefas; nos primeiros segundos mostra **Iniciando…** e depois a faixa fica sempre por cima, **sem barra escura nos status**: ponto verde, amarelo ou vermelho; o número ao lado é quantos componentes estão em falha ou atenção. Arraste pelas áreas vazias ao redor dos textos. Clique no nome para o resumo; **↗** abre o site do sistema. O Windows avisa quando um problema abre e repete o aviso a cada hora enquanto ele continuar. Os fontes estão em [`monitor/widget`](../monitor/widget); o zip é gerado com `monitor/widget/build-zip.sh` (inclui `hive-monitor.ico` e `Hive Monitor.lnk`).
 
 ## Como pausar
 
