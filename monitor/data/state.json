@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-17T17:51:02-03:00",
+ "updatedAt": "2026-12-17T18:04:46-03:00",
  "scans": [
   {
    "at": "2026-12-17T17:30:00-03:00",
@@ -103,6 +103,40 @@
     "content-pipeline:fdb": "ok",
     "content-pipeline:farmext": "ok"
    }
+  },
+  {
+   "at": "2026-12-17T18:04:46-03:00",
+   "durationSec": 5.3,
+   "summary": "1 falha e 5 atenções.",
+   "statuses": {
+    "igsystem:watchdog": "ok",
+    "igsystem:cloudflare": "ok",
+    "igsystem:worker": "atencao",
+    "igsystem:cloudflared": "ok",
+    "igsystem:tikhub": "ok",
+    "igsystem:mls": "atencao",
+    "igsystem:erp": "ok",
+    "igsystem:sheets": "falha",
+    "igsystem:web": "ok",
+    "igsystem:db": "ok",
+    "content-pipeline:watchdog": "ok",
+    "content-pipeline:cf": "ok",
+    "content-pipeline:tun": "ok",
+    "content-pipeline:tunNew": "desconhecido",
+    "content-pipeline:portal": "ok",
+    "content-pipeline:pm": "desconhecido",
+    "content-pipeline:auto": "desconhecido",
+    "content-pipeline:api": "ok",
+    "content-pipeline:ship": "atencao",
+    "content-pipeline:farm": "ok",
+    "content-pipeline:erp": "atencao",
+    "content-pipeline:washer": "atencao",
+    "content-pipeline:pdb": "ok",
+    "content-pipeline:sdb": "ok",
+    "content-pipeline:drive": "ok",
+    "content-pipeline:fdb": "ok",
+    "content-pipeline:farmext": "ok"
+   }
   }
  ],
  "nodes": {
@@ -110,22 +144,22 @@
    "watchdog": {
     "status": "ok",
     "msg": "Watchdog rodando.",
-    "checkedAt": "2026-12-17T17:51:02-03:00"
+    "checkedAt": "2026-12-17T18:04:46-03:00"
    },
    "cloudflare": {
     "status": "ok",
     "msg": "O endereço público respondeu normalmente.",
-    "checkedAt": "2026-12-17T17:51:02-03:00"
+    "checkedAt": "2026-12-17T18:04:46-03:00"
    },
    "worker": {
     "status": "atencao",
-    "msg": "A run agendada #197 falhou sem fazer nenhuma chamada ao Instagram: a chave do Google foi recusada.",
-    "checkedAt": "2026-12-17T17:51:02-03:00"
+    "msg": "A run agendada #197 falhou sem fazer nenhuma chamada ao Instagram.",
+    "checkedAt": "2026-12-17T18:04:46-03:00"
    },
    "cloudflared": {
     "status": "ok",
     "msg": "Túnel conectado (4 conexões).",
-    "checkedAt": "2026-12-17T17:51:02-03:00"
+    "checkedAt": "2026-12-17T18:04:46-03:00"
    },
    "tikhub": {
     "status": "ok",
@@ -135,7 +169,7 @@
    "mls": {
     "status": "atencao",
     "msg": "847 contas ativas sem lander encontrado no mylocalsocials.",
-    "checkedAt": "2026-12-17T17:51:02-03:00"
+    "checkedAt": "2026-12-17T18:04:46-03:00"
    },
    "erp": {
     "status": "ok",
@@ -150,64 +184,64 @@
    "web": {
     "status": "ok",
     "msg": "Site respondendo em 127.0.0.1:3200.",
-    "checkedAt": "2026-12-17T17:51:02-03:00"
+    "checkedAt": "2026-12-17T18:04:46-03:00"
    },
    "db": {
     "status": "ok",
     "msg": "Banco legível, 656 MB (WAL 4 MB).",
-    "checkedAt": "2026-12-17T17:51:02-03:00"
+    "checkedAt": "2026-12-17T18:04:46-03:00"
    }
   },
   "content-pipeline": {
    "watchdog": {
     "status": "ok",
     "msg": "Watchdog rodando.",
-    "checkedAt": "2026-12-17T17:51:02-03:00"
+    "checkedAt": "2026-12-17T18:04:46-03:00"
    },
    "cf": {
     "status": "ok",
     "msg": "O endereço público respondeu normalmente.",
-    "checkedAt": "2026-12-17T17:51:02-03:00"
+    "checkedAt": "2026-12-17T18:04:46-03:00"
    },
    "tun": {
     "status": "ok",
     "msg": "Túnel legado conectado (4 conexões).",
-    "checkedAt": "2026-12-17T17:51:02-03:00"
+    "checkedAt": "2026-12-17T18:04:46-03:00"
    },
    "tunNew": {
     "status": "desconhecido",
     "msg": "Túnel novo conectado, aguardando a troca de DNS.",
-    "checkedAt": "2026-12-17T17:51:02-03:00"
+    "checkedAt": "2026-12-17T18:04:46-03:00"
    },
    "portal": {
     "status": "ok",
     "msg": "Portal respondendo.",
-    "checkedAt": "2026-12-17T17:51:02-03:00"
+    "checkedAt": "2026-12-17T18:04:46-03:00"
    },
    "pm": {
     "status": "desconhecido",
     "msg": "pack_manage continua parado (esperado).",
-    "checkedAt": "2026-12-17T17:51:02-03:00"
+    "checkedAt": "2026-12-17T18:04:46-03:00"
    },
    "auto": {
     "status": "desconhecido",
     "msg": "automation continua parado (esperado).",
-    "checkedAt": "2026-12-17T17:51:02-03:00"
+    "checkedAt": "2026-12-17T18:04:46-03:00"
    },
    "api": {
     "status": "ok",
     "msg": "Pipeline API respondendo.",
-    "checkedAt": "2026-12-17T17:51:02-03:00"
+    "checkedAt": "2026-12-17T18:04:46-03:00"
    },
    "ship": {
     "status": "atencao",
     "msg": "1 shipment esperando estoque há 31 h.",
-    "checkedAt": "2026-12-17T17:51:02-03:00"
+    "checkedAt": "2026-12-17T18:04:46-03:00"
    },
    "farm": {
     "status": "ok",
     "msg": "Farm Bridge respondendo.",
-    "checkedAt": "2026-12-17T17:51:02-03:00"
+    "checkedAt": "2026-12-17T18:04:46-03:00"
    },
    "erp": {
     "status": "atencao",
@@ -217,32 +251,32 @@
    "washer": {
     "status": "atencao",
     "msg": "1 batch foi recusado por vídeo acima de 30 s nas últimas 24 h.",
-    "checkedAt": "2026-12-17T17:51:02-03:00"
+    "checkedAt": "2026-12-17T18:04:46-03:00"
    },
    "pdb": {
     "status": "ok",
     "msg": "Banco legível (206 MB).",
-    "checkedAt": "2026-12-17T17:51:02-03:00"
+    "checkedAt": "2026-12-17T18:04:46-03:00"
    },
    "sdb": {
     "status": "ok",
     "msg": "Banco legível (64 MB).",
-    "checkedAt": "2026-12-17T17:51:02-03:00"
+    "checkedAt": "2026-12-17T18:04:46-03:00"
    },
    "drive": {
     "status": "ok",
     "msg": "Uploads para o Drive sem erro nas últimas 24 h.",
-    "checkedAt": "2026-12-17T17:51:02-03:00"
+    "checkedAt": "2026-12-17T18:04:46-03:00"
    },
    "fdb": {
     "status": "ok",
     "msg": "Banco legível (6 MB).",
-    "checkedAt": "2026-12-17T17:51:02-03:00"
+    "checkedAt": "2026-12-17T18:04:46-03:00"
    },
    "farmext": {
     "status": "ok",
     "msg": "37 telefones postaram nas últimas 24 h.",
-    "checkedAt": "2026-12-17T17:51:02-03:00"
+    "checkedAt": "2026-12-17T18:04:46-03:00"
    }
   }
  },
@@ -259,7 +293,7 @@
    "open": true,
    "evidence": "invalid_grant: account not found",
    "key": "igsystem:sheets:invalid_grant",
-   "missedScans": 0
+   "missedScans": 1
   },
   {
    "id": "igsystem:worker:run_failed",
@@ -267,9 +301,9 @@
    "node": "worker",
    "severity": "atencao",
    "firstSeen": "2026-12-17T08:00:05-03:00",
-   "lastSeen": "2026-12-17T17:51:02-03:00",
+   "lastSeen": "2026-12-17T18:04:46-03:00",
    "count": 1,
-   "summary": "A run agendada #197 falhou sem fazer nenhuma chamada ao Instagram: a chave do Google foi recusada.",
+   "summary": "A run agendada #197 falhou sem fazer nenhuma chamada ao Instagram.",
    "open": true,
    "evidence": "invalid_grant: account not found",
    "key": "igsystem:worker:run_failed",
@@ -296,7 +330,7 @@
    "node": "mls",
    "severity": "atencao",
    "firstSeen": "2026-12-16T14:30:00-03:00",
-   "lastSeen": "2026-12-17T17:51:02-03:00",
+   "lastSeen": "2026-12-17T18:04:46-03:00",
    "count": 25,
    "summary": "847 contas ativas sem lander encontrado no mylocalsocials.",
    "open": true,
@@ -398,7 +432,7 @@
    "node": "ship",
    "severity": "atencao",
    "firstSeen": "2026-12-16T13:51:00-03:00",
-   "lastSeen": "2026-12-17T17:51:02-03:00",
+   "lastSeen": "2026-12-17T18:04:46-03:00",
    "count": 1,
    "summary": "1 shipment esperando estoque há 31 h.",
    "open": true,
@@ -428,7 +462,7 @@
    "node": "washer",
    "severity": "atencao",
    "firstSeen": "2026-12-17T17:48:43-03:00",
-   "lastSeen": "2026-12-17T17:51:02-03:00",
+   "lastSeen": "2026-12-17T18:04:46-03:00",
    "count": 1,
    "summary": "1 batch foi recusado por vídeo acima de 30 s nas últimas 24 h.",
    "open": true,
