@@ -14,9 +14,11 @@
 
 ## O que fazer (ordem)
 
+Quando o agente gerar a pasta clicável **`monitor/dashboard/.local-secrets/`** (só na sua máquina/VM do agente, **não** vai pro GitHub), abra os `.txt` e copie para o formulário.
+
 1. **No chat do agente**, quando aparecer o card **App Secrets** (formulário seguro), preencha:
-   - **`ADMIN_PASSWORD`** — senha que você vai passar ao chefe (escolha uma; anote num cofre, não no git).
-   - **`MONITOR_DETAIL_ENCRYPTION_KEY`** — use **o mesmo valor** que já existe na secret de time **`MONITOR_STATE_ENCRYPTION_KEY`** (Cloud Agents ou a que você usava antes). Assim o `state-detail.enc` no branch de dados continua válido.
+   - **`ADMIN_PASSWORD`** — use `ADMIN_PASSWORD_sugestao_chefe.txt` ou escolha outra senha.
+   - **`MONITOR_DETAIL_ENCRYPTION_KEY`** — copie de `MONITOR_DETAIL_ENCRYPTION_KEY.txt` (é a chave que o ambiente do agente já usava no merge; **não** fica visível no painel do Cursor depois de salva).
 2. No mesmo formulário, **confirme remover** do app: `MONITOR_ADMIN_PASSWORD` e `MONITOR_STATE_ENCRYPTION_KEY`.
 3. Em **[Cloud Agents Secrets](https://cursor.com/dashboard/cloud-agents/environments)** do ambiente que roda `merge.py`, crie **`MONITOR_DETAIL_ENCRYPTION_KEY`** com o **mesmo** valor do passo 1.
 4. No painel do app → **Publish Settings** → **Make App Public** (depois que os secrets pessoais estiverem salvos).
