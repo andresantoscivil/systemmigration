@@ -9,10 +9,11 @@ interface Props {
   system: SystemId;
   nodeId: string;
   nodeState?: NodeState;
+  teamDetail: boolean;
 }
 
-export function BalloonHelp({ system, nodeId, nodeState }: Props) {
-  const help = getNodeHelp(system, nodeId, nodeState);
+export function BalloonHelp({ system, nodeId, nodeState, teamDetail }: Props) {
+  const help = getNodeHelp(system, nodeId, nodeState, { teamDetail });
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const tipId = useId();

@@ -108,12 +108,30 @@ const HELP: Record<string, NodeHelp> = {
   "content-pipeline:farmext": { what: "Painel externo da phone farm que recebe links e dispara posts." },
 };
 
-export function getNodeHelp(system: SystemId, nodeId: string, nodeState?: NodeState): NodeHelp | null {
+function publicCredential(text: string): string {
+  if (/C:\\Hive|secrets\\|\.env|google-service|service-account/i.test(text)) {
+    return "Credenciais e caminhos no servidor Windows (detalhe com login da equipe).";
+  }
+  return text;
+}
+
+export function getNodeHelp(
+  system: SystemId,
+  nodeId: string,
+  nodeState?: NodeState,
+  opts?: { teamDetail?: boolean },
+): NodeHelp | null {
   const key = `${system}:${nodeId}`;
   const base = HELP[key];
   if (!base) return null;
+  const teamDetail = opts?.teamDetail ?? true;
   const copy = { ...base };
-  if (nodeState?.saEmail && (nodeId === "sheets" || nodeId === "drive")) {
+  if (!teamDetail) {
+    if (copy.credential) copy.credential = publicCredential(copy.credential);
+    if (copy.process && /C:\\Hive/i.test(copy.process)) {
+      copy.process = copy.process.replace(/C:\\Hive\\[^\s)]+/g, "servidor Hive");
+    }
+  } else if (nodeState?.saEmail && (nodeId === "sheets" || nodeId === "drive")) {
     copy.extra = `Conta de serviço (e-mail): ${nodeState.saEmail}`;
   }
   return copy;

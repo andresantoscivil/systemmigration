@@ -14,6 +14,7 @@ export type BalloonData = {
   status: Status | null;
   nodeState?: NodeState;
   showHelp: boolean;
+  teamDetail: boolean;
   openCount: number;
   fresh: boolean;
   dimmed: boolean;
@@ -22,7 +23,7 @@ export type BalloonData = {
 export type BalloonNodeType = Node<BalloonData, "balloon">;
 
 function BalloonNodeImpl({ data, selected }: NodeProps<BalloonNodeType>) {
-  const { system, node, status, nodeState, showHelp, openCount, fresh, dimmed } = data;
+  const { system, node, status, nodeState, showHelp, teamDetail, openCount, fresh, dimmed } = data;
   const Icon = ICONS[node.icon];
   const color = status ? STATUS_COLOR[status] : "#64748b";
   const isActor = node.kind === "actor";
@@ -39,7 +40,7 @@ function BalloonNodeImpl({ data, selected }: NodeProps<BalloonNodeType>) {
       }}
     >
       <Handle type="target" position={Position.Top} className="!opacity-0" />
-      {showHelp ? <BalloonHelp system={system} nodeId={node.id} nodeState={nodeState} /> : null}
+      {showHelp ? <BalloonHelp system={system} nodeId={node.id} nodeState={nodeState} teamDetail={teamDetail} /> : null}
       {alarming && (fresh || status === "falha") ? (
         <span className="balloon-pulse" style={{ borderColor: color }} aria-hidden />
       ) : null}

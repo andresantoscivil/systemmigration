@@ -21,8 +21,10 @@ Nada é instalado no servidor e nenhuma pasta de produção é alterada.
 
 1. A cada 30 minutos o agente pede uma varredura ao worker que já está no servidor.
 2. O worker roda `monitor/scan/scan.py` com o Python embarcado do Content Pipeline (`C:\Hive\content-pipeline\runtime\python\python.exe`). O script só lê: HTTP local, `/ready` dos túneis, processos, bancos SQLite em `?mode=ro` e o trecho novo de cada log.
-3. O resultado volta para cá. `merge.py` junta no `monitor/data/state.json` do branch `cursor/monitor-data-136a`: problema repetido atualiza o mesmo item; some sozinho depois de duas varreduras sem aparecer.
-4. O app lê esse arquivo direto, sem token. Se a leitura falhar, continua no levantamento inicial.
+3. O resultado volta para cá. `merge.py` mantém o histórico completo em memória e grava no branch `cursor/monitor-data-136a`:
+   - `monitor/data/state.json` — **público**: cores e horários, sem incidentes nem texto sensível (serve o app anônimo e a janelinha).
+   - `monitor/data/state-team.enc` — detalhe criptografado (AES-GCM) para o app quando há login da equipe; exige `MONITOR_STATE_ENCRYPTION_KEY` nas App Secrets do mapa e a mesma chave no ambiente do agente que roda o `merge.py`.
+4. O app lê o JSON público sempre; membros da equipe recebem o estado completo só no servidor (descriptografia). Se a leitura falhar, continua no levantamento inicial.
 
 Uma vez por hora a varredura também testa a chave do Google (gera um token e descarta) e o saldo da TikHub (`get_user_info`, grátis). Saldo abaixo de US$ 100 fica em atenção.
 

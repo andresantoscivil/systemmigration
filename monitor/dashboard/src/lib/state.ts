@@ -3,6 +3,7 @@ import { unstable_cache } from "next/cache";
 import { getIdentity } from "../../cursor/identity";
 import seed from "@/data/seed-state.json";
 import { redactMonitorState, stripSensitiveFields } from "./redact";
+import { TEAM_STATE_PATH, decryptTeamState } from "./team-state-crypto";
 import type { MonitorState, StatePayload } from "./types";
 
 const DEFAULT_REPO = "andresantoscivil/systemmigration";
@@ -15,6 +16,28 @@ function isMonitorState(value: unknown): value is MonitorState {
   const v = value as Partial<MonitorState>;
   return v.version === 1 && typeof v.updatedAt === "string" && Array.isArray(v.incidents) && typeof v.nodes === "object";
 }
+
+const fetchTeamState = unstable_cache(
+  async (repo: string, ref: string, secret: string): Promise<MonitorState | null> => {
+    const url = `https://raw.githubusercontent.com/${repo}/${ref}/${TEAM_STATE_PATH}`;
+    try {
+      const res = await fetch(url, {
+        headers: { "User-Agent": "hive-monitor" },
+        next: { revalidate: REVALIDATE_SEC },
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (!res.ok) return null;
+      const blob = await res.text();
+      const data = await decryptTeamState(blob, secret);
+      if (!isMonitorState(data)) return null;
+      return data;
+    } catch {
+      return null;
+    }
+  },
+  ["hive-monitor-team-state"],
+  { revalidate: REVALIDATE_SEC },
+);
 
 const fetchLiveState = unstable_cache(
   async (repo: string, ref: string): Promise<{ state: MonitorState | null; error?: string }> => {
@@ -66,8 +89,14 @@ export async function loadState(request?: Request | Headers): Promise<StatePaylo
 
   const live = await fetchLiveState(repo, ref);
   if (live.state) {
+    let merged = live.state;
+    const teamKey = process.env.MONITOR_STATE_ENCRYPTION_KEY?.trim();
+    if (fullDetail && teamKey) {
+      const team = await fetchTeamState(repo, ref, teamKey);
+      if (team) merged = team;
+    }
     return {
-      state: shapeForClient(live.state, fullDetail),
+      state: shapeForClient(merged, fullDetail),
       source: "github",
       restricted: !fullDetail,
     };

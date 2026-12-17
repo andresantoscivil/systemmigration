@@ -55,7 +55,7 @@ function DrawerBody({ system, node, nodeState, incidents, scans, now, teamView, 
   const list = sortIncidents(incidents);
   const key = `${system}:${node.id}`;
   const history = scans.slice(-48);
-  const help = teamView ? getNodeHelp(system, node.id, nodeState) : null;
+  const help = getNodeHelp(system, node.id, nodeState, { teamDetail: teamView });
 
   return (
     <>
@@ -144,8 +144,47 @@ function DrawerBody({ system, node, nodeState, incidents, scans, now, teamView, 
             </ul>
           )}
         </section>
+
+        {status && (status === "falha" || status === "atencao") && list.every((i) => !i.open) ? (
+          <NodeAdvisorFallback
+            system={system}
+            node={node}
+            nodeState={nodeState}
+            teamView={teamView}
+          />
+        ) : null}
       </div>
     </>
+  );
+}
+
+function NodeAdvisorFallback({
+  system,
+  node,
+  nodeState,
+  teamView,
+}: {
+  system: SystemId;
+  node: MapNode;
+  nodeState?: NodeState;
+  teamView: boolean;
+}) {
+  const synthetic: Incident = {
+    id: `${system}:${node.id}:status`,
+    system,
+    node: node.id,
+    severity: nodeState?.status === "falha" ? "falha" : "atencao",
+    firstSeen: nodeState?.checkedAt ?? "",
+    lastSeen: nodeState?.checkedAt ?? "",
+    count: 1,
+    summary: nodeState?.msg ?? "Alerta neste componente.",
+    open: true,
+    missedScans: 0,
+  };
+  return (
+    <section className="mt-6">
+      <IncidentAdvisorChat system={system} node={node} incident={synthetic} teamView={teamView} />
+    </section>
   );
 }
 
@@ -184,7 +223,7 @@ function IncidentCard({
         desde {formatBRT(inc.firstSeen)}
         {inc.firstSeen !== inc.lastSeen ? ` · até ${formatBRT(inc.lastSeen)}` : ""}
       </div>
-      {teamView ? <IncidentAdvisorChat system={system} node={node} incident={inc} /> : null}
+      <IncidentAdvisorChat system={system} node={node} incident={inc} teamView={teamView} />
     </li>
   );
 }

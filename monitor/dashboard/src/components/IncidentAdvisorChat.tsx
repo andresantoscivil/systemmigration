@@ -10,6 +10,7 @@ interface Props {
   system: SystemId;
   node: MapNode;
   incident: Incident;
+  teamView: boolean;
 }
 
 interface ChatLine {
@@ -35,7 +36,7 @@ function buildPrompt(system: SystemId, node: MapNode, inc: Incident): string {
   return lines.join("\n");
 }
 
-export function IncidentAdvisorChat({ system, node, incident }: Props) {
+export function IncidentAdvisorChat({ system, node, incident, teamView }: Props) {
   const [panelOpen, setPanelOpen] = useState(false);
   const [lines, setLines] = useState<ChatLine[]>([]);
   const [input, setInput] = useState("");
@@ -94,6 +95,16 @@ export function IncidentAdvisorChat({ system, node, incident }: Props) {
   };
 
   if (!incident.open) return null;
+
+  if (!teamView) {
+    return (
+      <div className="mt-3 border-t border-white/5 pt-3">
+        <p className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-xs leading-relaxed text-slate-400">
+          Entre com sua conta da equipe no Grok Build para perguntar ao assessor sobre este alerta.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="mt-3 border-t border-white/5 pt-3">
