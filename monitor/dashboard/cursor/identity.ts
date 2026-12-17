@@ -632,12 +632,14 @@ function identityFromClaims(token: string, claims: IdentityClaims, source: Token
     return { ...person, appVisibility };
   }
   const { team_id: teamId, team_role: teamRole } = claims;
-  if (
-    appVisibility === "team" &&
-    typeof teamId === "number" &&
-    (teamRole === "admin" || teamRole === "member")
-  ) {
+  const isTeamMember =
+    typeof teamId === "number" && (teamRole === "admin" || teamRole === "member");
+  if (appVisibility === "team" && isTeamMember) {
     return { ...person, appVisibility, teamId, teamRole };
+  }
+  // Public app: still admit signed-in team members (full map detail + advisor chat).
+  if (appVisibility === "public" && isTeamMember) {
+    return { ...person, appVisibility: "team", teamId, teamRole };
   }
   return { verified: false, reason: "invalid_claims" };
 }
