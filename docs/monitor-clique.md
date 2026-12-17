@@ -2,6 +2,8 @@
 
 Links e nomes de segredo. **Não** coloque valores de chave neste arquivo (repositório público).
 
+**Passo a passo (só links clicáveis):** [monitor-secrets-passo-a-passo.md](monitor-secrets-passo-a-passo.md)
+
 ## App Secrets (mapa `spam-checker`) — pessoais (app Public)
 
 **[Abrir App Secrets](https://cursor.com/t/24891405/dashboard/apps/security/secrets)**
