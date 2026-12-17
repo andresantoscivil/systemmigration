@@ -28,7 +28,7 @@ No ambiente do worker/agente que faz merge no branch `cursor/monitor-data-136a`:
 
 1. Publish Settings do **spam-checker** → **Make App Public** (deve passar após este ajuste).
 2. App Secrets pessoais: `ADMIN_PASSWORD` + `MONITOR_DETAIL_ENCRYPTION_KEY` (remova os dois nomes antigos de time se o painel ainda os mostrar).
-3. Dispare uma varredura ou espere o timer para criar `state-detail.enc` no branch de dados.
+3. Na migração, use o **mesmo valor** da antiga `MONITOR_STATE_ENCRYPTION_KEY` em `MONITOR_DETAIL_ENCRYPTION_KEY` (já existe `state-detail.enc` copiado do team no branch de dados). Com chave nova, espere uma varredura regravar o arquivo.
 
 **PT:** [spam-checker](https://spam-checker.apps.grok.bot)  
 **EN (chefe):** [spam-checker/en](https://spam-checker.apps.grok.bot/en)
