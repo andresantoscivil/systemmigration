@@ -122,6 +122,7 @@ class Scan:
         if self.hourly:
             self.guarded(IG, "sheets", self.ig_google)
             self.guarded(IG, "tikhub", self.ig_tikhub)
+        self._tie_run_to_google()
 
     def ig_web(self):
         code, _ = http_get(self.paths["ig_local"])
@@ -171,7 +172,12 @@ class Scan:
                                    f"A run agendada #{rid} falhou e não coletou nada: a chave do Google foi recusada.",
                                    (err or "invalid_grant")[:160])
                     else:
-                        self.issue(IG, "worker", "run_failed", "falha", f"A run agendada #{rid} falhou.", err[:160])
+                        calls = _stat(stats, "igCalls")
+                        if calls == 0:
+                            self.issue(IG, "worker", "run_failed", "atencao",
+                                       f"A run agendada #{rid} falhou sem fazer nenhuma chamada ao Instagram.", err[:160] or None)
+                        else:
+                            self.issue(IG, "worker", "run_failed", "falha", f"A run agendada #{rid} falhou.", err[:160] or None)
                 elif status in ("partial", "succeeded"):
                     done, failed, total = item_counts(db, rid)
                     rate = failed / total if total else 0
@@ -252,10 +258,22 @@ class Scan:
             self.issue(IG, "tikhub", "key_inactive", "falha", "A chave da TikHub está inativa ou a conta foi bloqueada.", hourly=True)
         elif isinstance(balance, (int, float)) and balance < 100:
             self.issue(IG, "tikhub", "low_balance", "atencao" if balance >= 20 else "falha",
-                       f"Saldo da TikHub baixo: US$ {balance:,.2f}.", hourly=True)
+                       f"Saldo da TikHub baixo: {usd(balance)}.", hourly=True)
         elif self.nodes[IG].get("tikhub", {}).get("s") in (None, "ok"):
-            bal = f"US$ {balance:,.2f}" if isinstance(balance, (int, float)) else "saldo não informado"
+            bal = usd(balance) if isinstance(balance, (int, float)) else "saldo não informado"
             self.node(IG, "tikhub", "ok", f"Conta TikHub ativa, {bal}.")
+
+    def _tie_run_to_google(self):
+        """The failed run's text does not mention Google; the token check in the same scan does."""
+        grant = next((i for i in self.issues if i["k"] == "igsystem:sheets:invalid_grant"), None)
+        run = next((i for i in self.issues if i["k"] == "igsystem:worker:run_failed"), None)
+        if not grant or not run or "Google" in run["m"]:
+            return
+        run["sev"] = "atencao"
+        run["m"] = run["m"].rstrip(".") + ": a chave do Google foi recusada."
+        if grant.get("ev"):
+            run["ev"] = grant["ev"]
+        self.nodes[IG]["worker"] = {"s": "atencao", "m": run["m"]}
 
     # ---- Content Pipeline ----------------------------------------------
     def check_cp(self):
@@ -580,6 +598,19 @@ def minutes_since_ms(ms, now):
     if not ms:
         return 10 ** 6
     return int((now - ms / 1000) / 60)
+
+
+def usd(amount):
+    text = f"{amount:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    return f"US$ {text}"
+
+
+def _stat(stats, key):
+    try:
+        data = json.loads(stats) if stats else {}
+    except (TypeError, ValueError):
+        return None
+    return data.get(key) if isinstance(data, dict) else None
 
 
 def tikhub_origin(base):

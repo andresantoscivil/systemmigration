@@ -169,6 +169,17 @@ class ScanTests(unittest.TestCase):
         self.assertEqual(result["nodes"]["content-pipeline"]["pm"]["s"], "desconhecido")
         self.assertEqual(set(result["offsets"]), set(scan.LOGS))
 
+    def test_failed_run_with_no_calls_is_attention(self):
+        make_ig_db(os.path.join(self.root, "ig.db"), run_status="failed", run_error=None,
+                   stats='{"igCalls": 0, "failedModels": 14}', total=0, failed=0)
+        result = scan.Scan(self.params()).run()
+        worker = next(i for i in result["issues"] if i["k"] == "igsystem:worker:run_failed")
+        self.assertEqual(worker["sev"], "atencao")
+        self.assertIn("nenhuma chamada", worker["m"])
+
+    def test_usd_uses_brazilian_grouping(self):
+        self.assertEqual(scan.usd(1318.05), "US$ 1.318,05")
+
     def test_tikhub_origin_ignores_the_instagram_path(self):
         self.assertEqual(scan.tikhub_origin("https://api.tikhub.io/api/v1/instagram"), "https://api.tikhub.io")
         self.assertEqual(scan.tikhub_origin(None), "https://api.tikhub.io")
