@@ -10,7 +10,7 @@ Links e nomes de segredo. **Não** coloque valores de chave neste arquivo (repos
 |------|----------|
 | `MONITOR_ADVISOR_AGENT_URL` | URL do assessor hospedado |
 | `MONITOR_ADVISOR_BEARER` | Token do assessor |
-| `MONITOR_STATE_ENCRYPTION_KEY` | Descriptografar `state-team.enc` (mesma chave no Cloud Agent do `merge.py`) |
+| `MONITOR_STATE_ENCRYPTION_KEY` | Descriptografar `state-team.enc` — **mesma** chave nos [Cloud Agents Secrets](https://cursor.com/dashboard/cloud-agents/environments) do ambiente que roda `merge.py` |
 
 ## App publicado
 
