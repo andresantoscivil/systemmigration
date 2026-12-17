@@ -1,0 +1,407 @@
+"use client";
+
+import {
+  Background,
+  BackgroundVariant,
+  Controls,
+  MarkerType,
+  ReactFlow,
+  ReactFlowProvider,
+  type Edge,
+} from "@xyflow/react";
+import { AlertTriangle, ChevronDown, Filter, RefreshCw, Radar } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { SYSTEM_MAPS, SYSTEM_ORDER } from "@/lib/maps";
+import { STATUS_COLOR, duration, formatBRT, minutesSince, relative, sortIncidents, worst } from "@/lib/format";
+import type { Incident, ScanRecord, StatePayload, Status, SystemId } from "@/lib/types";
+import { BalloonNode, type BalloonNodeType } from "./BalloonNode";
+import { DetailDrawer } from "./DetailDrawer";
+
+const nodeTypes = { balloon: BalloonNode };
+const STALE_MIN = 40;
+
+export function MonitorApp({ initial }: { initial: StatePayload }) {
+  const [payload, setPayload] = useState<StatePayload>(initial);
+  const [system, setSystem] = useState<SystemId>("igsystem");
+  const [selected, setSelected] = useState<string | null>(null);
+  const [onlyProblems, setOnlyProblems] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  const [refreshing, setRefreshing] = useState(false);
+
+  const refresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      const res = await fetch("/api/state", { cache: "no-store" });
+      if (res.ok) setPayload((await res.json()) as StatePayload);
+    } finally {
+      setRefreshing(false);
+      setNow(Date.now());
+    }
+  }, []);
+
+  useEffect(() => {
+    const poll = setInterval(refresh, 60_000);
+    const tick = setInterval(() => setNow(Date.now()), 30_000);
+    return () => {
+      clearInterval(poll);
+      clearInterval(tick);
+    };
+  }, [refresh]);
+
+  const { state } = payload;
+  const lastScan = state.scans[state.scans.length - 1];
+  const staleMin = minutesSince(state.updatedAt, now);
+  const stale = payload.source === "github" && staleMin > STALE_MIN;
+
+  const openIncidents = useMemo(() => state.incidents.filter((i) => i.open), [state.incidents]);
+
+  const systemStatus = useMemo(() => {
+    const out = {} as Record<SystemId, { status: Status; falhas: number; atencoes: number }>;
+    for (const id of SYSTEM_ORDER) {
+      const states = Object.values(state.nodes[id] ?? {}).map((n) => n.status);
+      out[id] = {
+        status: worst(states),
+        falhas: states.filter((s) => s === "falha").length,
+        atencoes: states.filter((s) => s === "atencao").length,
+      };
+    }
+    return out;
+  }, [state.nodes]);
+
+  const lastScanStatus = new Set(Object.values(lastScan?.statuses ?? {}));
+  const totalFalhas = SYSTEM_ORDER.reduce((n, id) => n + systemStatus[id].falhas, 0);
+  const totalAtencoes = SYSTEM_ORDER.reduce((n, id) => n + systemStatus[id].atencoes, 0);
+
+  const selectNode = useCallback((sys: SystemId, nodeId: string) => {
+    setSystem(sys);
+    setSelected(nodeId);
+  }, []);
+
+  const map = SYSTEM_MAPS[system];
+  const selectedNode = map.nodes.find((n) => n.id === selected) ?? null;
+
+  return (
+    <div className="relative flex h-dvh flex-col overflow-hidden bg-[#070a12] text-slate-200">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_50%_at_50%_0%,rgba(56,189,248,0.10),transparent_70%)]" />
+
+      <header className="relative z-10 flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-white/5 px-5 py-3.5">
+        <div className="flex items-center gap-3">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-400/15 text-sky-300">
+            <Radar size={19} />
+          </div>
+          <div>
+            <h1 className="text-[15px] font-semibold tracking-tight text-slate-50">Hive · Mapa vivo</h1>
+            <p className="text-[11px] text-slate-500">Servidor WIN-JIFU2HT5O5J · IGsystem e Content Pipeline</p>
+          </div>
+        </div>
+
+        <nav className="flex rounded-2xl border border-white/10 bg-white/[0.03] p-1">
+          {SYSTEM_ORDER.map((id) => {
+            const st = systemStatus[id];
+            const active = id === system;
+            return (
+              <button
+                key={id}
+                onClick={() => {
+                  setSystem(id);
+                  setSelected(null);
+                }}
+                className={`flex items-center gap-2 rounded-xl px-3.5 py-1.5 text-sm transition ${
+                  active ? "bg-white/10 text-slate-50 shadow-inner" : "text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                <span className="h-2 w-2 rounded-full" style={{ background: STATUS_COLOR[st.status], boxShadow: `0 0 10px ${STATUS_COLOR[st.status]}` }} />
+                {SYSTEM_MAPS[id].title}
+                {st.falhas + st.atencoes > 0 ? (
+                  <span className="rounded-full bg-white/10 px-1.5 text-[11px] text-slate-300">{st.falhas + st.atencoes}</span>
+                ) : null}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="ml-auto flex flex-wrap items-center gap-3 text-xs">
+          <Counter color={STATUS_COLOR.falha} value={totalFalhas} label={totalFalhas === 1 ? "falha" : "falhas"} />
+          <Counter color={STATUS_COLOR.atencao} value={totalAtencoes} label={totalAtencoes === 1 ? "atenção" : "atenções"} />
+          <div className="hidden h-5 w-px bg-white/10 md:block" />
+          <div className="text-slate-400">
+            <span className="text-slate-500">Última varredura </span>
+            <span className={stale ? "text-amber-300" : "text-slate-200"}>{relative(state.updatedAt, now)}</span>
+            {lastScan?.durationSec ? <span className="text-slate-500"> · {duration(lastScan.durationSec)}</span> : null}
+          </div>
+          <button
+            onClick={() => setOnlyProblems((v) => !v)}
+            className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 transition ${
+              onlyProblems ? "border-amber-300/40 bg-amber-300/10 text-amber-200" : "border-white/10 text-slate-300 hover:bg-white/5"
+            }`}
+          >
+            <Filter size={13} /> Só problemas
+          </button>
+          <button
+            onClick={refresh}
+            className="rounded-xl border border-white/10 p-1.5 text-slate-300 transition hover:bg-white/5"
+            aria-label="Atualizar"
+          >
+            <RefreshCw size={14} className={refreshing ? "animate-spin" : ""} />
+          </button>
+        </div>
+      </header>
+
+      {payload.source === "seed" || stale ? (
+        <div className="relative z-10 flex items-center gap-2 border-b border-amber-300/10 bg-amber-300/[0.06] px-5 py-2 text-xs text-amber-200/90">
+          <AlertTriangle size={14} />
+          {stale
+            ? `Sem varredura há ${staleMin} min: o ciclo automático pode ter parado.`
+            : payload.error
+              ? `Mostrando o levantamento inicial de 17/12 (${payload.error}).`
+              : "Mostrando o levantamento inicial de 17/12; as varreduras automáticas aparecem aqui assim que começarem."}
+        </div>
+      ) : null}
+
+      <main className="relative flex min-h-0 flex-1">
+        <aside className="relative z-10 hidden w-[340px] shrink-0 flex-col border-r border-white/5 bg-slate-950/40 lg:flex">
+          <div className="border-b border-white/5 p-5">
+            <h2 className="text-xl font-semibold tracking-tight text-slate-50">{map.title}</h2>
+            <p className="mt-0.5 text-xs text-slate-400">{map.tagline}</p>
+            {lastScan ? (
+              <p className="mt-3 text-xs text-slate-500">
+                {lastScanStatus.has("falha") || lastScanStatus.has("atencao") ? lastScan.summary : "Tudo normal na última varredura."}
+              </p>
+            ) : null}
+            <ScanStrip scans={state.scans} system={system} />
+          </div>
+          <IncidentList incidents={openIncidents} now={now} onPick={selectNode} />
+        </aside>
+
+        <section className="relative min-w-0 flex-1">
+          <ReactFlowProvider key={system}>
+            <SystemFlow
+              system={system}
+              payload={payload}
+              selected={selected}
+              onlyProblems={onlyProblems}
+              now={now}
+              onSelect={(id) => setSelected(id)}
+            />
+          </ReactFlowProvider>
+
+          <MobileFeed incidents={openIncidents} now={now} onPick={selectNode} />
+
+          <DetailDrawer
+            system={system}
+            node={selectedNode}
+            nodeState={selectedNode ? state.nodes[system]?.[selectedNode.id] : undefined}
+            incidents={selectedNode ? state.incidents.filter((i) => i.system === system && i.node === selectedNode.id) : []}
+            scans={state.scans}
+            now={now}
+            onClose={() => setSelected(null)}
+          />
+        </section>
+      </main>
+    </div>
+  );
+}
+
+function Counter({ color, value, label }: { color: string; value: number; label: string }) {
+  return (
+    <div className="flex items-center gap-1.5">
+      <span className="text-base font-semibold tabular-nums" style={{ color: value ? color : "#64748b" }}>
+        {value}
+      </span>
+      <span className="text-slate-500">{label}</span>
+    </div>
+  );
+}
+
+function SystemFlow({
+  system,
+  payload,
+  selected,
+  onlyProblems,
+  now,
+  onSelect,
+}: {
+  system: SystemId;
+  payload: StatePayload;
+  selected: string | null;
+  onlyProblems: boolean;
+  now: number;
+  onSelect: (id: string | null) => void;
+}) {
+  const map = SYSTEM_MAPS[system];
+  const nodeStates = useMemo(() => payload.state.nodes[system] ?? {}, [payload.state.nodes, system]);
+  const lastScanAt = payload.state.scans[payload.state.scans.length - 1]?.at;
+
+  const nodes: BalloonNodeType[] = useMemo(
+    () =>
+      map.nodes.map((n) => {
+        const st = n.kind === "actor" ? null : (nodeStates[n.id]?.status ?? "desconhecido");
+        const incidents = payload.state.incidents.filter((i) => i.open && i.system === system && i.node === n.id);
+        const fresh = incidents.some((i) => i.firstSeen === lastScanAt || minutesSince(i.firstSeen, now) < 35);
+        return {
+          id: n.id,
+          type: "balloon",
+          position: { x: n.x, y: n.y },
+          selected: n.id === selected,
+          data: {
+            node: n,
+            status: st,
+            openCount: incidents.length,
+            fresh,
+            dimmed: onlyProblems && (st === null || st === "ok" || st === "desconhecido"),
+          },
+        };
+      }),
+    [map, nodeStates, payload.state.incidents, system, selected, onlyProblems, lastScanAt, now],
+  );
+
+  const edges: Edge[] = useMemo(
+    () =>
+      map.edges.map((e) => {
+        const target = nodeStates[e.to]?.status;
+        const hot = target === "falha" || target === "atencao";
+        const color = hot ? STATUS_COLOR[target!] : "#475569";
+        return {
+          id: `${e.from}-${e.to}`,
+          source: e.from,
+          target: e.to,
+          animated: !e.dashed,
+          style: {
+            stroke: color,
+            strokeWidth: hot ? 1.8 : 1.2,
+            strokeDasharray: e.dashed ? "5 5" : undefined,
+            opacity: onlyProblems && !hot ? 0.2 : hot ? 0.9 : 0.55,
+          },
+          markerEnd: { type: MarkerType.ArrowClosed, color, width: 16, height: 16 },
+        };
+      }),
+    [map, nodeStates, onlyProblems],
+  );
+
+  return (
+    <ReactFlow
+      nodes={nodes}
+      edges={edges}
+      nodeTypes={nodeTypes}
+      fitView
+      fitViewOptions={{ padding: 0.18 }}
+      minZoom={0.3}
+      maxZoom={1.8}
+      nodesConnectable={false}
+      elementsSelectable
+      onNodeClick={(_, n) => onSelect(n.id)}
+      onPaneClick={() => onSelect(null)}
+    >
+      <Background variant={BackgroundVariant.Dots} gap={22} size={1.2} color="#1e293b" />
+      <Controls showInteractive={false} position="bottom-right" />
+    </ReactFlow>
+  );
+}
+
+type PickFn = (system: SystemId, node: string) => void;
+
+function IncidentRows({ incidents, now, onPick }: { incidents: Incident[]; now: number; onPick: PickFn }) {
+  const list = sortIncidents(incidents);
+  if (list.length === 0) {
+    return <p className="px-5 py-4 text-xs text-slate-500">Nenhum problema aberto. Tudo rodando.</p>;
+  }
+  return (
+    <ul className="divide-y divide-white/[0.04]">
+      {list.map((inc) => (
+        <li key={inc.id}>
+          <button
+            onClick={() => onPick(inc.system, inc.node)}
+            className="flex w-full gap-3 px-5 py-3 text-left transition hover:bg-white/[0.04]"
+          >
+            <span
+              className="mt-1.5 h-2 w-2 shrink-0 rounded-full"
+              style={{ background: STATUS_COLOR[inc.severity], boxShadow: `0 0 8px ${STATUS_COLOR[inc.severity]}` }}
+            />
+            <span className="min-w-0">
+              <span className="block text-[11px] text-slate-500">
+                {SYSTEM_MAPS[inc.system].title} · {SYSTEM_MAPS[inc.system].nodes.find((n) => n.id === inc.node)?.label ?? inc.node} ·{" "}
+                {relative(inc.lastSeen, now)}
+              </span>
+              <span className="line-clamp-2 text-[13px] leading-snug text-slate-200">{inc.summary}</span>
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function IncidentList({ incidents, now, onPick }: { incidents: Incident[]; now: number; onPick: PickFn }) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex items-center gap-2 px-5 pb-2 pt-4 text-xs font-semibold uppercase tracking-wider text-slate-500">
+        Problemas abertos
+        <span className="rounded-full bg-white/10 px-1.5 text-[11px] font-medium normal-case tracking-normal text-slate-300">
+          {incidents.length}
+        </span>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto pb-4">
+        <IncidentRows incidents={incidents} now={now} onPick={onPick} />
+      </div>
+    </div>
+  );
+}
+
+function MobileFeed({ incidents, now, onPick }: { incidents: Incident[]; now: number; onPick: PickFn }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="absolute bottom-4 left-4 z-10 w-[min(360px,calc(100%-2rem))] overflow-hidden rounded-2xl border border-white/10 bg-slate-950/85 shadow-2xl backdrop-blur-xl lg:hidden">
+      <button
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-medium text-slate-200"
+      >
+        <span className="h-2 w-2 rounded-full" style={{ background: incidents.length ? STATUS_COLOR.atencao : STATUS_COLOR.ok }} />
+        Problemas abertos
+        <span className="text-slate-500">({incidents.length})</span>
+        <ChevronDown size={16} className={`ml-auto text-slate-500 transition ${open ? "" : "-rotate-90"}`} />
+      </button>
+      {open ? (
+        <div className="max-h-[45vh] overflow-y-auto border-t border-white/5">
+          <IncidentRows
+            incidents={incidents}
+            now={now}
+            onPick={(s, n) => {
+              setOpen(false);
+              onPick(s, n);
+            }}
+          />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function ScanStrip({ scans, system }: { scans: ScanRecord[]; system: SystemId }) {
+  const recent = scans.slice(-48);
+  if (recent.length === 0) return null;
+  return (
+    <div className="mt-4">
+      <div className="mb-1.5 flex justify-between text-[10px] uppercase tracking-wider text-slate-600">
+        <span>Varreduras (24 h)</span>
+        <span>{recent.length}</span>
+      </div>
+      <div className="flex h-5 gap-[2px]">
+        {recent.map((scan) => {
+          const st = worst(
+            Object.entries(scan.statuses)
+              .filter(([k]) => k.startsWith(`${system}:`))
+              .map(([, v]) => v),
+          );
+          return (
+            <div
+              key={scan.at}
+              title={`${formatBRT(scan.at)} · ${scan.summary}`}
+              className="flex-1 rounded-[2px]"
+              style={{ background: STATUS_COLOR[st], opacity: 0.8, maxWidth: 10 }}
+            />
+          );
+        })}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,45 @@
+export type Status = "ok" | "atencao" | "falha" | "desconhecido";
+export type SystemId = "igsystem" | "content-pipeline";
+
+export interface NodeState {
+  status: Status;
+  msg: string;
+  checkedAt: string;
+}
+
+export interface Incident {
+  id: string;
+  system: SystemId;
+  node: string;
+  severity: "falha" | "atencao";
+  firstSeen: string;
+  lastSeen: string;
+  count: number;
+  summary: string;
+  evidence?: string;
+  open: boolean;
+  resolvedAt?: string;
+  missedScans?: number;
+}
+
+export interface ScanRecord {
+  at: string;
+  durationSec: number;
+  summary: string;
+  statuses: Record<string, Status>;
+}
+
+export interface MonitorState {
+  version: 1;
+  updatedAt: string;
+  scans: ScanRecord[];
+  nodes: Record<SystemId, Record<string, NodeState>>;
+  incidents: Incident[];
+  offsets: Record<string, number>;
+}
+
+export interface StatePayload {
+  state: MonitorState;
+  source: "github" | "seed";
+  error?: string;
+}

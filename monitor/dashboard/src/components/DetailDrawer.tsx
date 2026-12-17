@@ -1,0 +1,153 @@
+"use client";
+
+import { AnimatePresence, motion } from "motion/react";
+import { X } from "lucide-react";
+import type { MapNode } from "@/lib/maps";
+import { STATUS_COLOR, STATUS_LABEL, formatBRT, relative, sortIncidents } from "@/lib/format";
+import type { Incident, NodeState, ScanRecord, Status, SystemId } from "@/lib/types";
+import { ICONS } from "./icons";
+
+interface Props {
+  system: SystemId;
+  node: MapNode | null;
+  nodeState: NodeState | undefined;
+  incidents: Incident[];
+  scans: ScanRecord[];
+  now: number;
+  onClose: () => void;
+}
+
+export function DetailDrawer({ system, node, nodeState, incidents, scans, now, onClose }: Props) {
+  return (
+    <AnimatePresence>
+      {node ? (
+        <motion.aside
+          key={`${system}:${node.id}`}
+          initial={{ x: 40, opacity: 0 }}
+          animate={{ x: 0, opacity: 1 }}
+          exit={{ x: 40, opacity: 0 }}
+          transition={{ type: "spring", stiffness: 320, damping: 32 }}
+          className="absolute inset-y-3 right-3 z-20 flex w-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-3xl border border-white/10 bg-slate-950/85 shadow-2xl backdrop-blur-xl sm:w-[420px]"
+        >
+          <DrawerBody system={system} node={node} nodeState={nodeState} incidents={incidents} scans={scans} now={now} onClose={onClose} />
+        </motion.aside>
+      ) : null}
+    </AnimatePresence>
+  );
+}
+
+function DrawerBody({ system, node, nodeState, incidents, scans, now, onClose }: Props & { node: MapNode }) {
+  const Icon = ICONS[node.icon];
+  const status: Status | null = node.kind === "actor" ? null : (nodeState?.status ?? "desconhecido");
+  const color = status ? STATUS_COLOR[status] : "#64748b";
+  const list = sortIncidents(incidents);
+  const key = `${system}:${node.id}`;
+  const history = scans.slice(-48);
+
+  return (
+    <>
+      <div className="relative border-b border-white/5 p-5">
+        <div className="absolute inset-x-0 top-0 h-24 opacity-30" style={{ background: `radial-gradient(120% 100% at 0% 0%, ${color}55, transparent 70%)` }} />
+        <div className="relative flex items-start gap-3">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl" style={{ background: `${color}22`, color }}>
+            <Icon size={22} />
+          </div>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-lg font-semibold text-slate-50">{node.label}</h2>
+            <p className="text-sm text-slate-400">{node.about}</p>
+          </div>
+          <button
+            onClick={onClose}
+            className="rounded-full p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-slate-100"
+            aria-label="Fechar"
+          >
+            <X size={18} />
+          </button>
+        </div>
+        {status ? (
+          <div className="relative mt-4 rounded-2xl border border-white/5 bg-white/[0.03] p-4">
+            <div className="flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full" style={{ background: color, boxShadow: `0 0 12px ${color}` }} />
+              <span className="text-xs font-semibold uppercase tracking-wider" style={{ color }}>
+                {STATUS_LABEL[status]}
+              </span>
+              {nodeState ? (
+                <span className="ml-auto text-xs text-slate-500">verificado {relative(nodeState.checkedAt, now)}</span>
+              ) : null}
+            </div>
+            <p className="mt-2 text-[15px] leading-snug text-slate-100">{nodeState?.msg ?? "Ainda não verificado."}</p>
+          </div>
+        ) : null}
+      </div>
+
+      <div className="flex-1 overflow-y-auto p-5">
+        {status && history.length > 0 ? (
+          <section className="mb-6">
+            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">Últimas 24 h</h3>
+            <div className="flex gap-[3px]">
+              {history.map((s) => {
+                const st = s.statuses[key] ?? "desconhecido";
+                return (
+                  <div
+                    key={s.at}
+                    title={`${formatBRT(s.at)} · ${STATUS_LABEL[st]}`}
+                    className="h-6 flex-1 rounded-[3px]"
+                    style={{ background: STATUS_COLOR[st], opacity: st === "desconhecido" ? 0.25 : 0.85, maxWidth: 14 }}
+                  />
+                );
+              })}
+            </div>
+            <div className="mt-1 flex justify-between text-[10px] text-slate-600">
+              <span>{formatBRT(history[0].at)}</span>
+              <span>{formatBRT(history[history.length - 1].at)}</span>
+            </div>
+          </section>
+        ) : null}
+
+        <section>
+          <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
+            Ocorrências {list.length > 0 ? `(${list.filter((i) => i.open).length} abertas)` : ""}
+          </h3>
+          {list.length === 0 ? (
+            <p className="rounded-2xl border border-dashed border-white/10 p-4 text-sm text-slate-500">
+              Nada de estranho registrado aqui.
+            </p>
+          ) : (
+            <ul className="space-y-3">
+              {list.map((inc) => (
+                <IncidentCard key={inc.id} inc={inc} now={now} />
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+    </>
+  );
+}
+
+function IncidentCard({ inc, now }: { inc: Incident; now: number }) {
+  const color = inc.open ? STATUS_COLOR[inc.severity] : "#64748b";
+  return (
+    <li className={`rounded-2xl border p-4 ${inc.open ? "border-white/10 bg-white/[0.04]" : "border-white/5 bg-transparent"}`}>
+      <div className="flex items-center gap-2 text-[11px]">
+        <span className="rounded-full px-2 py-0.5 font-semibold" style={{ background: `${color}22`, color }}>
+          {inc.open ? (inc.severity === "falha" ? "Falha" : "Atenção") : "Resolvido"}
+        </span>
+        <span className="text-slate-500">
+          {inc.count > 1 ? `${inc.count.toLocaleString("pt-BR")} ocorrências · ` : ""}
+          {inc.open ? `última ${relative(inc.lastSeen, now)}` : `resolvido ${inc.resolvedAt ? formatBRT(inc.resolvedAt) : ""}`}
+        </span>
+      </div>
+      <p className={`mt-2 text-sm leading-snug ${inc.open ? "text-slate-100" : "text-slate-400"}`}>{inc.summary}</p>
+      {inc.evidence ? (
+        <pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-words rounded-xl bg-black/40 px-3 py-2 font-mono text-[11px] text-slate-400">
+          {inc.evidence}
+        </pre>
+      ) : null}
+      <div className="mt-2 text-[11px] text-slate-600">
+        desde {formatBRT(inc.firstSeen)}
+        {inc.firstSeen !== inc.lastSeen ? ` · até ${formatBRT(inc.lastSeen)}` : ""}
+      </div>
+    </li>
+  );
+}

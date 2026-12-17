@@ -20,6 +20,7 @@ Repositório de **documentação de arquitetura e migração** dos sistemas que 
 | [docs/sistemas/](docs/sistemas/) | Um arquivo por sistema (+ [template](docs/sistemas/_TEMPLATE.md)) |
 | [docs/discovery/checklist-readonly.sh](docs/discovery/checklist-readonly.sh) | Script de inventário read-only (rodar no servidor) |
 | [docs/setup-worker-servidor.md](docs/setup-worker-servidor.md) | Instalar CLI e `agent worker start` |
+| [docs/monitor.md](docs/monitor.md) | Mapa vivo: varredura a cada 30 min e app dos balões |
 
 ## Fluxo de trabalho
 
