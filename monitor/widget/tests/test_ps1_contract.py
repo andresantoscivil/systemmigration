@@ -62,10 +62,18 @@ class Ps1ContractTests(unittest.TestCase):
         self.assertTrue(raw.startswith(b"\xef\xbb\xbf"))
         self.assertIn(b"\r\n", raw)
 
-    def test_vbs_uses_hidden_powershell_and_full_ps1_path(self):
+    def test_vbs_creates_shortcut_with_icon(self):
         vbs = (ROOT / VBS).read_text(encoding="utf-8")
+        self.assertIn("CreateShortcut", vbs)
+        self.assertIn("IconLocation", vbs)
         self.assertIn("WindowStyle Hidden", vbs)
-        self.assertIn("HiveMonitor.ps1", vbs)
+
+    def test_ps1_dark_strip_and_badges(self):
+        text = PS1.read_text(encoding="utf-8")
+        self.assertIn("IgCountBadge", text)
+        self.assertIn("#F0161618", text)
+        self.assertIn("SetCurrentProcessExplicitAppUserModelID", text)
+        self.assertNotIn("DropShadowEffect Color=\"White\"", text)
 
 
 if __name__ == "__main__":

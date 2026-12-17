@@ -248,7 +248,10 @@ function Show-ProblemPopup([string]$Title, [string[]]$Messages) {
 # parse-time directive (even inside a here-string), which aborts this overlay.
 # -MemberDefinition already adds InteropServices, so C# usings are not needed.
 if (-not ('HiveNative.Win32' -as [type])) {
-  Add-Type -Namespace HiveNative -Name Win32 -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);'
+  Add-Type -Namespace HiveNative -Name Win32 -MemberDefinition @'
+[DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
+[DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern void SetCurrentProcessExplicitAppUserModelID(string AppID);
+'@
 }
 $script:HwndTopmost = [IntPtr](-1)
 $script:SwpKeepPlace = [uint32](0x0001 -bor 0x0002 -bor 0x0010) # NOSIZE | NOMOVE | NOACTIVATE
@@ -270,41 +273,56 @@ $xaml = @"
         Topmost="True" ShowInTaskbar="True" ResizeMode="NoResize" Focusable="True"
         Left="$left" Top="$top">
   <Grid Name="RootGrid">
-    <Border Name="DragChrome" Background="#01FFFFFF" Padding="12,8" Visibility="Collapsed" CornerRadius="8">
-      <StackPanel Orientation="Horizontal" Name="StatusPanel">
-    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0" Name="IgRow">
-      <Ellipse Name="IgLight" Width="11" Height="11" Fill="#22C55E" Margin="0,0,5,0" VerticalAlignment="Center"/>
-      <TextBlock Name="IgCount" Text="" Foreground="#B91C1C" FontFamily="Segoe UI" FontSize="12" FontWeight="Bold" Margin="0,0,3,0" VerticalAlignment="Center" Visibility="Collapsed">
-        <TextBlock.Effect><DropShadowEffect Color="White" BlurRadius="4" ShadowDepth="0" Opacity="0.95"/></TextBlock.Effect>
-      </TextBlock>
-      <TextBlock Name="IgLabel" Text="IGSystem" Foreground="#0F172A" FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold" Cursor="Hand" VerticalAlignment="Center" ToolTip="Ver resumo">
-        <TextBlock.Effect><DropShadowEffect Color="White" BlurRadius="4" ShadowDepth="0" Opacity="0.95"/></TextBlock.Effect>
-      </TextBlock>
-      <Button Name="IgLink" Content="↗" Width="20" Height="20" Padding="0" Margin="2,0,0,0" FontSize="11" FontWeight="Bold" Foreground="#475569" Background="Transparent" BorderThickness="0" Cursor="Hand" ToolTip="Abrir site" VerticalAlignment="Center"/>
-    </StackPanel>
-    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0" Name="CpRow">
-      <Ellipse Name="CpLight" Width="11" Height="11" Fill="#22C55E" Margin="0,0,5,0" VerticalAlignment="Center"/>
-      <TextBlock Name="CpCount" Text="" Foreground="#B91C1C" FontFamily="Segoe UI" FontSize="12" FontWeight="Bold" Margin="0,0,3,0" VerticalAlignment="Center" Visibility="Collapsed">
-        <TextBlock.Effect><DropShadowEffect Color="White" BlurRadius="4" ShadowDepth="0" Opacity="0.95"/></TextBlock.Effect>
-      </TextBlock>
-      <TextBlock Name="CpLabel" Text="Pipeline" Foreground="#0F172A" FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold" Cursor="Hand" VerticalAlignment="Center" ToolTip="Ver resumo">
-        <TextBlock.Effect><DropShadowEffect Color="White" BlurRadius="4" ShadowDepth="0" Opacity="0.95"/></TextBlock.Effect>
-      </TextBlock>
-      <Button Name="CpLink" Content="↗" Width="20" Height="20" Padding="0" Margin="2,0,0,0" FontSize="11" FontWeight="Bold" Foreground="#475569" Background="Transparent" BorderThickness="0" Cursor="Hand" ToolTip="Abrir site" VerticalAlignment="Center"/>
-    </StackPanel>
-    <Button Name="BtnClose" Content="×" Width="18" Height="18" Padding="0" Margin="2,0,0,0"
-            Background="Transparent" Foreground="#64748B" BorderThickness="0" Cursor="Hand"
-            FontSize="14" FontWeight="Bold" ToolTip="Fechar" VerticalAlignment="Center"/>
-      </StackPanel>
+    <Border Name="DragChrome" Background="#01FFFFFF" Padding="10,8" Visibility="Collapsed">
+      <Border Name="StatusStrip" CornerRadius="12" Padding="14,9"
+              Background="#F0161618" BorderBrush="#40FFFFFF" BorderThickness="1">
+        <Border.Effect>
+          <DropShadowEffect Color="Black" BlurRadius="14" ShadowDepth="2" Opacity="0.38"/>
+        </Border.Effect>
+        <StackPanel Orientation="Horizontal" Name="StatusPanel">
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,14,0" Name="IgRow">
+            <Ellipse Name="IgLight" Width="12" Height="12" Fill="#22C55E" Margin="0,0,6,0" VerticalAlignment="Center"/>
+            <Border Name="IgCountBadge" CornerRadius="8" Background="#FF0D0D0D" Padding="7,2" Margin="0,0,6,0"
+                    VerticalAlignment="Center" Visibility="Collapsed">
+              <TextBlock Name="IgCount" Text="" Foreground="#FF5252" FontFamily="Segoe UI" FontSize="14" FontWeight="Bold"/>
+            </Border>
+            <TextBlock Name="IgLabel" Text="IGSystem" Foreground="#F8FAFC" FontFamily="Segoe UI" FontSize="13"
+                       FontWeight="SemiBold" Cursor="Hand" VerticalAlignment="Center" ToolTip="Ver resumo"/>
+            <Button Name="IgLink" Content="↗" Width="22" Height="22" Padding="0" Margin="4,0,0,0" FontSize="11"
+                    FontWeight="Bold" Foreground="#94A3B8" Background="Transparent" BorderThickness="0" Cursor="Hand"
+                    ToolTip="Abrir site" VerticalAlignment="Center"/>
+          </StackPanel>
+          <Border Width="1" Height="18" Background="#33FFFFFF" Margin="0,0,14,0" VerticalAlignment="Center"/>
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0" Name="CpRow">
+            <Ellipse Name="CpLight" Width="12" Height="12" Fill="#22C55E" Margin="0,0,6,0" VerticalAlignment="Center"/>
+            <Border Name="CpCountBadge" CornerRadius="8" Background="#FF0D0D0D" Padding="7,2" Margin="0,0,6,0"
+                    VerticalAlignment="Center" Visibility="Collapsed">
+              <TextBlock Name="CpCount" Text="" Foreground="#FF5252" FontFamily="Segoe UI" FontSize="14" FontWeight="Bold"/>
+            </Border>
+            <TextBlock Name="CpLabel" Text="Pipeline" Foreground="#F8FAFC" FontFamily="Segoe UI" FontSize="13"
+                       FontWeight="SemiBold" Cursor="Hand" VerticalAlignment="Center" ToolTip="Ver resumo"/>
+            <Button Name="CpLink" Content="↗" Width="22" Height="22" Padding="0" Margin="4,0,0,0" FontSize="11"
+                    FontWeight="Bold" Foreground="#94A3B8" Background="Transparent" BorderThickness="0" Cursor="Hand"
+                    ToolTip="Abrir site" VerticalAlignment="Center"/>
+          </StackPanel>
+          <Button Name="BtnClose" Content="×" Width="22" Height="22" Padding="0" Margin="2,0,0,0"
+                  Background="Transparent" Foreground="#94A3B8" BorderThickness="0" Cursor="Hand"
+                  FontSize="15" FontWeight="Bold" ToolTip="Fechar" VerticalAlignment="Center"/>
+        </StackPanel>
+      </Border>
     </Border>
-    <Border Name="StartupPanel" Background="#F0FFFFFF" CornerRadius="10" Padding="18,12,14,12"
-            BorderBrush="#CBD5E1" BorderThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center">
+    <Border Name="StartupPanel" CornerRadius="12" Padding="18,12,14,12"
+            Background="#F0161618" BorderBrush="#40FFFFFF" BorderThickness="1"
+            HorizontalAlignment="Center" VerticalAlignment="Center">
+      <Border.Effect>
+        <DropShadowEffect Color="Black" BlurRadius="14" ShadowDepth="2" Opacity="0.38"/>
+      </Border.Effect>
       <StackPanel Orientation="Horizontal">
         <TextBlock Name="StartupText" Text="Iniciando…" FontFamily="Segoe UI" FontSize="13"
-                   Foreground="#334155" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                   Foreground="#F8FAFC" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0"/>
         <Button Name="StartupClose" Content="×" Width="22" Height="22" Padding="0"
-                Background="Transparent" Foreground="#64748B" BorderThickness="0" Cursor="Hand"
-                FontSize="14" FontWeight="Bold" ToolTip="Fechar" VerticalAlignment="Center"/>
+                Background="Transparent" Foreground="#94A3B8" BorderThickness="0" Cursor="Hand"
+                FontSize="15" FontWeight="Bold" ToolTip="Fechar" VerticalAlignment="Center"/>
       </StackPanel>
     </Border>
   </Grid>
@@ -318,6 +336,8 @@ $IgLight = $win.FindName('IgLight')
 $CpLight = $win.FindName('CpLight')
 $IgCount = $win.FindName('IgCount')
 $CpCount = $win.FindName('CpCount')
+$IgCountBadge = $win.FindName('IgCountBadge')
+$CpCountBadge = $win.FindName('CpCountBadge')
 $IgLabel = $win.FindName('IgLabel')
 $CpLabel = $win.FindName('CpLabel')
 $IgLink = $win.FindName('IgLink')
@@ -333,6 +353,9 @@ if (Test-Path $icoPath) {
     $win.Icon = [Windows.Media.Imaging.BitmapFrame]::Create((New-Object Uri((Resolve-Path -LiteralPath $icoPath).Path)))
   } catch {}
 }
+try {
+  [HiveNative.Win32]::SetCurrentProcessExplicitAppUserModelID('HiveMarketing.HiveMonitor')
+} catch {}
 
 $script:startupDone = $false
 function Complete-Startup {
@@ -390,7 +413,7 @@ $CpLink.Add_Click({ Open-SystemUrl $SystemUrls['content-pipeline'] })
 
 $script:lights = @{}
 
-function Set-SystemRow($ellipse, $countBlock, $light) {
+function Set-SystemRow($ellipse, $countBlock, $countBadge, $light) {
   $dot = $ColorOk
   if ($light.stale -or $light.falhas -gt 0) {
     $dot = $ColorBad
@@ -401,23 +424,23 @@ function Set-SystemRow($ellipse, $countBlock, $light) {
   $n = [int]$light.problemCount
   if ($n -gt 0) {
     $countBlock.Text = [string]$n
-    $countBlock.Visibility = 'Visible'
+    $countBadge.Visibility = 'Visible'
     if ($light.falhas -gt 0) {
-      $countBlock.Foreground = '#B91C1C'
+      $countBlock.Foreground = '#FF5252'
     } else {
-      $countBlock.Foreground = '#B45309'
+      $countBlock.Foreground = '#FFCA28'
     }
   } else {
     $countBlock.Text = ''
-    $countBlock.Visibility = 'Collapsed'
+    $countBadge.Visibility = 'Collapsed'
   }
 }
 
 function Apply-State($State) {
   $script:lights['igsystem'] = Get-SystemLight $State 'igsystem'
   $script:lights['content-pipeline'] = Get-SystemLight $State 'content-pipeline'
-  Set-SystemRow $IgLight $IgCount $script:lights['igsystem']
-  Set-SystemRow $CpLight $CpCount $script:lights['content-pipeline']
+  Set-SystemRow $IgLight $IgCount $IgCountBadge $script:lights['igsystem']
+  Set-SystemRow $CpLight $CpCount $CpCountBadge $script:lights['content-pipeline']
   Complete-Startup
 
   $last = Read-NotifyMap

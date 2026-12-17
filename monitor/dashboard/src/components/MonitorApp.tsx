@@ -149,7 +149,7 @@ export function MonitorApp({ initial }: { initial: StatePayload }) {
           <a
             href="/janelinha/hive-janelinha.zip"
             download="hive-janelinha.zip"
-            title="Windows: extraia a pasta inteira. Abra com HiveMonitor.lnk (ícone) ou, se não abrir, Iniciar-HiveMonitor.vbs. Se o sistema bloquear: Mais informações → Executar assim mesmo, ou Desbloquear nas Propriedades."
+            title="Windows: extraia a pasta. Primeira vez: Iniciar-HiveMonitor.vbs (cria atalho com ícone). Depois: HiveMonitor.lnk. Faixa escura com números em destaque. Desbloquear nas Propriedades se o Windows bloquear."
             className="flex items-center gap-1.5 rounded-xl border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-emerald-100 transition hover:bg-emerald-400/15"
           >
             <Download size={13} /> Baixar janelinha
