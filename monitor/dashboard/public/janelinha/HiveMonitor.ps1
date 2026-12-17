@@ -267,7 +267,7 @@ $xaml = @"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Hive Monitor" SizeToContent="WidthAndHeight"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
-        Topmost="True" ShowInTaskbar="True" ResizeMode="NoResize"
+        Topmost="True" ShowInTaskbar="True" ResizeMode="NoResize" Focusable="True"
         Left="$left" Top="$top">
   <Grid Name="RootGrid">
     <Border Name="DragChrome" Background="#01FFFFFF" Padding="12,8" Visibility="Collapsed" CornerRadius="8">
@@ -297,10 +297,15 @@ $xaml = @"
             FontSize="14" FontWeight="Bold" ToolTip="Fechar" VerticalAlignment="Center"/>
       </StackPanel>
     </Border>
-    <Border Name="StartupPanel" Background="#F0FFFFFF" CornerRadius="10" Padding="18,12"
+    <Border Name="StartupPanel" Background="#F0FFFFFF" CornerRadius="10" Padding="18,12,14,12"
             BorderBrush="#CBD5E1" BorderThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center">
-      <TextBlock Name="StartupText" Text="Iniciando…" FontFamily="Segoe UI" FontSize="13"
-                 Foreground="#334155" FontWeight="SemiBold"/>
+      <StackPanel Orientation="Horizontal">
+        <TextBlock Name="StartupText" Text="Iniciando…" FontFamily="Segoe UI" FontSize="13"
+                   Foreground="#334155" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0"/>
+        <Button Name="StartupClose" Content="×" Width="22" Height="22" Padding="0"
+                Background="Transparent" Foreground="#64748B" BorderThickness="0" Cursor="Hand"
+                FontSize="14" FontWeight="Bold" ToolTip="Fechar" VerticalAlignment="Center"/>
+      </StackPanel>
     </Border>
   </Grid>
 </Window>
@@ -318,6 +323,7 @@ $CpLabel = $win.FindName('CpLabel')
 $IgLink = $win.FindName('IgLink')
 $CpLink = $win.FindName('CpLink')
 $BtnClose = $win.FindName('BtnClose')
+$StartupClose = $win.FindName('StartupClose')
 $StartupPanel = $win.FindName('StartupPanel')
 $DragChrome = $win.FindName('DragChrome')
 
@@ -344,16 +350,26 @@ $startupFallback.Add_Tick({
 })
 $startupFallback.Start()
 
-function Test-IsInteractiveChild($elem) {
+function Test-IsUnder($elem, $ancestor) {
   while ($elem) {
-    if ($elem -eq $BtnClose -or $elem -eq $IgLink -or $elem -eq $CpLink) { return $true }
-    if ($elem -eq $IgLabel -or $elem -eq $CpLabel) { return $true }
-    $elem = $elem.Parent
+    if ($elem -eq $ancestor) { return $true }
+    if ($elem -is [System.Windows.DependencyObject]) {
+      $elem = [System.Windows.Media.VisualTreeHelper]::GetParent($elem)
+    } else {
+      $elem = $elem.Parent
+    }
   }
   return $false
 }
 
-$win.Add_PreviewMouseLeftButtonDown({
+function Test-IsInteractiveChild($elem) {
+  foreach ($ctl in @($BtnClose, $StartupClose, $IgLink, $CpLink, $IgLabel, $CpLabel)) {
+    if (Test-IsUnder $elem $ctl) { return $true }
+  }
+  return $false
+}
+
+$DragChrome.Add_PreviewMouseLeftButtonDown({
   param($s, $e)
   if (Test-IsInteractiveChild $e.OriginalSource) { return }
   try {
@@ -368,6 +384,15 @@ $win.Add_MouseLeftButtonUp({
 })
 
 $BtnClose.Add_Click({ $win.Close() })
+$StartupClose.Add_Click({ $win.Close() })
+
+$win.Add_KeyDown({
+  param($s, $e)
+  if ($e.Key -eq 'F4' -and ($e.KeyboardDevice.Modifiers -band 'Alt')) {
+    $win.Close()
+    $e.Handled = $true
+  }
+})
 $IgLink.Add_Click({ Open-SystemUrl $SystemUrls['igsystem'] })
 $CpLink.Add_Click({ Open-SystemUrl $SystemUrls['content-pipeline'] })
 
