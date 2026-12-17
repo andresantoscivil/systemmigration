@@ -1,6 +1,6 @@
 # Mapa vivo (Hive)
 
-**Links rápidos (secrets, app ao vivo):** [monitor-clique.md](monitor-clique.md).
+**Links rápidos (secrets, app ao vivo):** [monitor-clique.md](monitor-clique.md). Progresso do mapa: [monitor-progresso.md](monitor-progresso.md).
 
 App com os mapas de arquitetura do **IGsystem** e do **Content Pipeline**. Cada balão mostra se aquele pedaço está normal e, quando algo estranho aparece no log ou numa checagem, uma frase curta do que aconteceu.
 
