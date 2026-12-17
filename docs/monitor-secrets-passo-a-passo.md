@@ -14,11 +14,15 @@
 
 ## O que fazer (ordem)
 
-Quando o agente gerar a pasta clicável **`monitor/dashboard/.local-secrets/`** (só na sua máquina/VM do agente, **não** vai pro GitHub), abra os `.txt` e copie para o formulário.
+### Onde está a chave (sem pasta no seu PC, sem valor no git)
+
+- No [App Secrets](https://cursor.com/t/24891405/dashboard/apps/security/secrets), a linha **`MONITOR_STATE_ENCRYPTION_KEY`** (time / Alias Media) **é** a chave do merge. O painel **não mostra o valor** de novo — só o nome.
+- **`MONITOR_DETAIL_ENCRYPTION_KEY` ainda não existe** — você **cria** no formulário seguro (secret **pessoal**) com **o mesmo valor** que `MONITOR_STATE_ENCRYPTION_KEY`. Não há arquivo no GitHub com esse valor; no git só existe o blob cifrado [`state-detail.enc`](https://github.com/andresantoscivil/systemmigration/blob/cursor/monitor-data-136a/monitor/data/state-detail.enc) no branch [`cursor/monitor-data-136a`](https://github.com/andresantoscivil/systemmigration/tree/cursor/monitor-data-136a).
+- Se você não tiver o valor salvo: peça a quem criou a secret de time (Alias Media) ou use a rotação no final deste doc.
 
 1. **No chat do agente**, quando aparecer o card **App Secrets** (formulário seguro), preencha:
-   - **`ADMIN_PASSWORD`** — use `ADMIN_PASSWORD_sugestao_chefe.txt` ou escolha outra senha.
-   - **`MONITOR_DETAIL_ENCRYPTION_KEY`** — copie de `MONITOR_DETAIL_ENCRYPTION_KEY.txt` (é a chave que o ambiente do agente já usava no merge; **não** fica visível no painel do Cursor depois de salva).
+   - **`ADMIN_PASSWORD`** — escolha a senha do chefe (qualquer valor forte; não vai no git).
+   - **`MONITOR_DETAIL_ENCRYPTION_KEY`** — **mesmo valor** que a secret de time `MONITOR_STATE_ENCRYPTION_KEY` (quem criou em 17/12 guardou na criação; o ícone de copiar ao lado do nome no App Secrets **às vezes** cola o valor — teste num bloco de notas).
 2. No mesmo formulário, **confirme remover** do app: `MONITOR_ADMIN_PASSWORD` e `MONITOR_STATE_ENCRYPTION_KEY`.
 3. Em **[Cloud Agents Secrets](https://cursor.com/dashboard/cloud-agents/environments)** do ambiente que roda `merge.py`, crie **`MONITOR_DETAIL_ENCRYPTION_KEY`** com o **mesmo** valor do passo 1.
 4. No painel do app → **Publish Settings** → **Make App Public** (depois que os secrets pessoais estiverem salvos).
@@ -27,6 +31,10 @@ Quando o agente gerar a pasta clicável **`monitor/dashboard/.local-secrets/`** 
 ## Se não aparecer formulário no chat
 
 Abra [App Secrets](https://cursor.com/t/24891405/dashboard/apps/security/secrets) manualmente e crie as duas secrets **pessoais** com os nomes acima. Remova as duas antigas de **time** ligadas ao mapa, se ainda estiverem listadas no app.
+
+## Se você não achar o valor da `MONITOR_STATE_ENCRYPTION_KEY`
+
+Escreva no chat: *“rota a chave de detalhe do monitor”*. O agente gera uma chave nova, recifra `state-detail.enc` no branch de dados e você **só** cola essa chave nova no formulário seguro (e no Cloud Agents) — não precisa da antiga.
 
 ## Pedir ajuda ao agente
 
