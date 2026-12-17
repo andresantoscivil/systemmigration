@@ -13,17 +13,29 @@ out = Path(sys.argv[2])
 names = ("HiveMonitor.ps1", "Abrir-Janelinha.vbs", "README.txt")
 
 
-def to_win(data: bytes) -> bytes:
+def to_crlf(data: bytes) -> bytes:
     if data.startswith(b"\xef\xbb\xbf"):
         data = data[3:]
-    data = data.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
-    return b"\xef\xbb\xbf" + data
+    return data.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+
+
+def to_win_ps1(data: bytes) -> bytes:
+    return b"\xef\xbb\xbf" + to_crlf(data)
+
+
+def zip_payload(name: str, raw: bytes) -> bytes:
+    # VBScript rejects a UTF-8 BOM (error 800A0408 at line 1).
+    if name.endswith(".vbs"):
+        return to_crlf(raw)
+    if name.endswith(".ps1"):
+        return to_win_ps1(raw)
+    return to_crlf(raw)
 
 
 files = {}
 for name in names:
     raw = (root / name).read_bytes()
-    files[name] = to_win(raw)
+    files[name] = zip_payload(name, raw)
     (out / name).write_bytes(raw)
 
 zpath = out / "hive-janelinha.zip"

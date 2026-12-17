@@ -8,7 +8,7 @@ logDir = sh.ExpandEnvironmentStrings("%LOCALAPPDATA%") & "\HiveMonitor"
 logPath = logDir & "\widget.log"
 
 If Not fso.FileExists(ps1) Then
-  MsgBox "Arquivo HiveMonitor.ps1 não encontrado em:" & vbCrLf & dir, vbCritical, "Hive Monitor"
+  MsgBox "HiveMonitor.ps1 nao encontrado em:" & vbCrLf & dir, vbCritical, "Hive Monitor"
   WScript.Quit 1
 End If
 

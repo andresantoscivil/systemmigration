@@ -57,8 +57,14 @@ class Ps1ContractTests(unittest.TestCase):
         zpath = PUBLIC / "hive-janelinha.zip"
         with zipfile.ZipFile(zpath) as zf:
             names = set(zf.namelist())
+            vbs_raw = zf.read("Abrir-Janelinha.vbs")
         self.assertIn("Abrir-Janelinha.vbs", names)
         self.assertNotIn("Abrir-Janelinha.cmd", names)
+        self.assertFalse(
+            vbs_raw.startswith(b"\xef\xbb\xbf"),
+            "VBScript fails on UTF-8 BOM (800A0408 invalid character at line 1)",
+        )
+        self.assertTrue(vbs_raw.startswith(b"Option Explicit\r\n"), vbs_raw[:24])
         vbs = (ROOT / "Abrir-Janelinha.vbs").read_text(encoding="utf-8")
         self.assertIn("WindowStyle Hidden", vbs)
 
