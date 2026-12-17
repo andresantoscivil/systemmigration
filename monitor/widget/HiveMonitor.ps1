@@ -5,6 +5,10 @@
 #>
 $ErrorActionPreference = 'Stop'
 
+$ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+Get-ChildItem -LiteralPath $ScriptDir -File -ErrorAction SilentlyContinue |
+  ForEach-Object { Unblock-File -LiteralPath $_.FullName -ErrorAction SilentlyContinue }
+
 $StateUrl = $env:HIVE_MONITOR_STATE_URL
 if (-not $StateUrl) {
   $StateUrl = 'https://raw.githubusercontent.com/andresantoscivil/systemmigration/cursor/monitor-data-136a/monitor/data/state.json'
