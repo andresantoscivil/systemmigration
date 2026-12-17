@@ -17,7 +17,8 @@ names = (
     "HiveMonitor.ps1",
     "README.txt",
     "hive-monitor.ico",
-    "Hive Monitor.lnk",
+    "HiveMonitor.lnk",
+    "Iniciar-HiveMonitor.vbs",
 )
 
 
@@ -32,6 +33,8 @@ def to_win_ps1(data: bytes) -> bytes:
 
 
 def zip_payload(name: str, raw: bytes) -> bytes:
+    if name.endswith(".vbs"):
+        return to_crlf(raw)
     if name.endswith(".ps1"):
         return to_win_ps1(raw)
     if name.endswith(".txt"):
@@ -57,6 +60,7 @@ with zipfile.ZipFile(zpath, "w", compression=zipfile.ZIP_DEFLATED) as zf:
 for stale in (
     "Abrir-Janelinha.cmd",
     "Abrir-Janelinha.vbs",
+    "Hive Monitor.lnk",
 ):
     p = out / stale
     if p.is_file():

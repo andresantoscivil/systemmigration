@@ -1,4 +1,4 @@
-"""Generate hive-monitor.ico and Hive Monitor.lnk for the Windows zip."""
+"""Generate hive-monitor.ico and HiveMonitor.lnk for the Windows zip."""
 
 from __future__ import annotations
 
@@ -8,11 +8,8 @@ import pylnk3
 from PIL import Image, ImageDraw
 
 POWERSHELL = r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"
-PS_ARGS = (
-    '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -STA -File "HiveMonitor.ps1"'
-)
 ICON_NAME = "hive-monitor.ico"
-LNK_NAME = "Hive Monitor.lnk"
+LNK_NAME = "HiveMonitor.lnk"
 
 
 def write_icon(path: Path) -> None:
@@ -22,7 +19,6 @@ def write_icon(path: Path) -> None:
     for size in sizes:
         img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
         draw = ImageDraw.Draw(img)
-        pad = max(2, size // 16)
         dot = max(4, size // 4)
         gap = max(2, size // 12)
         y0 = (size - dot) // 2
@@ -40,14 +36,16 @@ def write_icon(path: Path) -> None:
 
 
 def write_shortcut(path: Path, *, icon_name: str = ICON_NAME) -> None:
+    """Shortcut without work_dir '.' (breaks on Windows); args use %~dp0 via batch-style in PS."""
+    # PowerShell does not expand %~dp0; use path relative to shortcut folder by omitting broken work_dir.
+    args = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -STA -File "HiveMonitor.ps1"'
     pylnk3.for_file(
         POWERSHELL,
         str(path),
-        arguments=PS_ARGS,
+        arguments=args,
         description="Hive Monitor",
         icon_file=icon_name,
         icon_index=0,
-        work_dir=".",
     )
 
 

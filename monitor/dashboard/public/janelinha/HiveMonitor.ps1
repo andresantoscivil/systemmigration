@@ -385,14 +385,6 @@ $win.Add_MouseLeftButtonUp({
 
 $BtnClose.Add_Click({ $win.Close() })
 $StartupClose.Add_Click({ $win.Close() })
-
-$win.Add_KeyDown({
-  param($s, $e)
-  if ($e.Key -eq 'F4' -and ($e.KeyboardDevice.Modifiers -band 'Alt')) {
-    $win.Close()
-    $e.Handled = $true
-  }
-})
 $IgLink.Add_Click({ Open-SystemUrl $SystemUrls['igsystem'] })
 $CpLink.Add_Click({ Open-SystemUrl $SystemUrls['content-pipeline'] })
 

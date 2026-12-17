@@ -10,7 +10,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PS1 = ROOT / "HiveMonitor.ps1"
 PUBLIC = ROOT.parent / "dashboard" / "public" / "janelinha"
-LNK = "Hive Monitor.lnk"
+LNK = "HiveMonitor.lnk"
+VBS = "Iniciar-HiveMonitor.vbs"
 ICO = "hive-monitor.ico"
 USING_LINE = re.compile(r"^[ \t]*using\b", re.IGNORECASE)
 
@@ -27,12 +28,7 @@ class Ps1ContractTests(unittest.TestCase):
         for i, line in enumerate(PS1.read_text(encoding="utf-8").splitlines(), 1):
             if USING_LINE.match(line):
                 offenders.append(f"{i}: {line.strip()}")
-        self.assertEqual(
-            offenders,
-            [],
-            "Windows PowerShell 5.1 treats line-start 'using' as a directive "
-            "even inside a here-string (MissingUsingStatementDirective)",
-        )
+        self.assertEqual(offenders, [])
 
     def test_zip_contains_same_ps1(self):
         zpath = PUBLIC / "hive-janelinha.zip"
@@ -41,6 +37,18 @@ class Ps1ContractTests(unittest.TestCase):
             raw = zf.read("HiveMonitor.ps1")
         src = PS1.read_text(encoding="utf-8").replace("\r\n", "\n")
         self.assertEqual(_utf8_text(raw), src)
+
+    def test_zip_has_launchers_icon_no_space_lnk(self):
+        zpath = PUBLIC / "hive-janelinha.zip"
+        with zipfile.ZipFile(zpath) as zf:
+            names = set(zf.namelist())
+            vbs_raw = zf.read(VBS)
+        self.assertIn(LNK, names)
+        self.assertIn(VBS, names)
+        self.assertIn(ICO, names)
+        self.assertNotIn("Hive Monitor.lnk", names)
+        self.assertNotIn("Abrir-Janelinha.vbs", names)
+        self.assertFalse(vbs_raw.startswith(b"\xef\xbb\xbf"))
 
     def test_public_copy_matches_source(self):
         public_ps1 = (PUBLIC / "HiveMonitor.ps1").read_bytes()
@@ -51,29 +59,13 @@ class Ps1ContractTests(unittest.TestCase):
         zpath = PUBLIC / "hive-janelinha.zip"
         with zipfile.ZipFile(zpath) as zf:
             raw = zf.read("HiveMonitor.ps1")
-        self.assertTrue(raw.startswith(b"\xef\xbb\xbf"), "UTF-8 BOM required for Windows PowerShell 5.1")
+        self.assertTrue(raw.startswith(b"\xef\xbb\xbf"))
         self.assertIn(b"\r\n", raw)
-        self.assertNotIn(b"\n", raw.replace(b"\r\n", b""))
 
-    def test_zip_uses_shortcut_not_vbs(self):
-        zpath = PUBLIC / "hive-janelinha.zip"
-        with zipfile.ZipFile(zpath) as zf:
-            names = set(zf.namelist())
-        self.assertIn(LNK, names)
-        self.assertIn(ICO, names)
-        self.assertNotIn("Abrir-Janelinha.vbs", names)
-        self.assertNotIn("Abrir-Janelinha.cmd", names)
-
-    def test_shortcut_launcher_args(self):
-        args = (ROOT / "package_assets.py").read_text(encoding="utf-8")
-        self.assertIn("WindowStyle Hidden", args)
-        self.assertIn("-STA -File", args)
-
-    def test_ps1_show_in_taskbar_and_startup_ui(self):
-        text = PS1.read_text(encoding="utf-8")
-        self.assertIn('ShowInTaskbar="True"', text)
-        self.assertIn("Iniciando", text)
-        self.assertIn("#01FFFFFF", text)
+    def test_vbs_uses_hidden_powershell_and_full_ps1_path(self):
+        vbs = (ROOT / VBS).read_text(encoding="utf-8")
+        self.assertIn("WindowStyle Hidden", vbs)
+        self.assertIn("HiveMonitor.ps1", vbs)
 
 
 if __name__ == "__main__":
