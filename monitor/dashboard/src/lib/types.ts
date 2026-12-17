@@ -42,4 +42,6 @@ export interface StatePayload {
   state: MonitorState;
   source: "github" | "seed";
   error?: string;
+  /** Sem login da equipe: mapa com cores, sem texto de incidentes. */
+  restricted?: boolean;
 }

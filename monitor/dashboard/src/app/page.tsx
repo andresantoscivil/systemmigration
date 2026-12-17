@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { MonitorApp } from "@/components/MonitorApp";
@@ -5,7 +6,7 @@ import { loadState } from "@/lib/state";
 
 async function LiveMap() {
   await connection();
-  const payload = await loadState();
+  const payload = await loadState(await headers());
   return <MonitorApp initial={payload} />;
 }
 

@@ -91,7 +91,7 @@ export function MonitorApp({ initial }: { initial: StatePayload }) {
           </div>
           <div>
             <h1 className="text-[15px] font-semibold tracking-tight text-slate-50">Hive · Mapa vivo</h1>
-            <p className="text-[11px] text-slate-500">Servidor WIN-JIFU2HT5O5J · IGsystem e Content Pipeline</p>
+            <p className="text-[11px] text-slate-500">IGsystem e Content Pipeline</p>
           </div>
         </div>
 
@@ -154,6 +154,12 @@ export function MonitorApp({ initial }: { initial: StatePayload }) {
           </a>
         </div>
       </header>
+
+      {payload.restricted ? (
+        <div className="relative z-10 border-b border-sky-300/10 bg-sky-300/[0.06] px-5 py-2 text-xs text-sky-100/90">
+          Visão pública: cores do mapa apenas. Entre com sua conta do time no Grok Build para ver as frases dos erros, ou use a janelinha no Windows.
+        </div>
+      ) : null}
 
       {payload.source === "seed" || stale ? (
         <div className="relative z-10 flex items-center gap-2 border-b border-amber-300/10 bg-amber-300/[0.06] px-5 py-2 text-xs text-amber-200/90">

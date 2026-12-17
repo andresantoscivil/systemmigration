@@ -1,10 +1,14 @@
 import "server-only";
+import { unstable_cache } from "next/cache";
+import { getIdentity } from "../../cursor/identity";
 import seed from "@/data/seed-state.json";
+import { redactMonitorState, stripSensitiveFields } from "./redact";
 import type { MonitorState, StatePayload } from "./types";
 
 const DEFAULT_REPO = "andresantoscivil/systemmigration";
 const DEFAULT_REF = "cursor/monitor-data-136a";
 const STATE_PATH = "monitor/data/state.json";
+const REVALIDATE_SEC = 60;
 
 function isMonitorState(value: unknown): value is MonitorState {
   if (!value || typeof value !== "object") return false;
@@ -12,25 +16,62 @@ function isMonitorState(value: unknown): value is MonitorState {
   return v.version === 1 && typeof v.updatedAt === "string" && Array.isArray(v.incidents) && typeof v.nodes === "object";
 }
 
-export async function loadState(): Promise<StatePayload> {
+const fetchLiveState = unstable_cache(
+  async (repo: string, ref: string): Promise<{ state: MonitorState | null; error?: string }> => {
+    const url = `https://raw.githubusercontent.com/${repo}/${ref}/${STATE_PATH}`;
+    try {
+      const res = await fetch(url, {
+        headers: { "User-Agent": "hive-monitor" },
+        next: { revalidate: REVALIDATE_SEC },
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (!res.ok) {
+        return { state: null, error: `o arquivo ao vivo respondeu ${res.status}` };
+      }
+      const data: unknown = await res.json();
+      if (!isMonitorState(data)) {
+        return { state: null, error: "state.json em formato inesperado" };
+      }
+      return { state: data };
+    } catch {
+      return { state: null, error: "não foi possível ler o arquivo ao vivo" };
+    }
+  },
+  ["hive-monitor-live-state"],
+  { revalidate: REVALIDATE_SEC },
+);
+
+function viewerSeesFullDetail(identity: Awaited<ReturnType<typeof getIdentity>>): boolean {
+  if (!identity.verified || identity.simulated) return true;
+  return identity.appVisibility === "private" || identity.appVisibility === "team";
+}
+
+function shapeForClient(state: MonitorState, fullDetail: boolean): MonitorState {
+  const base = fullDetail ? stripSensitiveFields(state) : redactMonitorState(stripSensitiveFields(state));
+  return base;
+}
+
+export async function loadState(request?: Request | Headers): Promise<StatePayload> {
+  const identity = request ? await getIdentity(request) : await getIdentity(new Headers());
+  const fullDetail = viewerSeesFullDetail(identity);
+
   const repo = process.env.MONITOR_DATA_REPO?.trim() || DEFAULT_REPO;
   const ref = process.env.MONITOR_DATA_REF?.trim() || DEFAULT_REF;
-  const url = `https://raw.githubusercontent.com/${repo}/${ref}/${STATE_PATH}`;
-  try {
-    const res = await fetch(url, {
-      headers: { "User-Agent": "hive-monitor" },
-      cache: "no-store",
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!res.ok) {
-      return { state: seed as MonitorState, source: "seed", error: `o arquivo ao vivo respondeu ${res.status}` };
-    }
-    const data: unknown = await res.json();
-    if (!isMonitorState(data)) {
-      return { state: seed as MonitorState, source: "seed", error: "state.json em formato inesperado" };
-    }
-    return { state: data, source: "github" };
-  } catch {
-    return { state: seed as MonitorState, source: "seed", error: "não foi possível ler o arquivo ao vivo" };
+
+  const live = await fetchLiveState(repo, ref);
+  if (live.state) {
+    return {
+      state: shapeForClient(live.state, fullDetail),
+      source: "github",
+      restricted: !fullDetail,
+    };
   }
+
+  const fallback = seed as MonitorState;
+  return {
+    state: fullDetail ? fallback : redactMonitorState(fallback),
+    source: "seed",
+    error: live.error,
+    restricted: !fullDetail,
+  };
 }
