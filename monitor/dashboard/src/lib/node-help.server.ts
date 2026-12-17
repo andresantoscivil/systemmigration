@@ -1,16 +1,9 @@
+import "server-only";
+
+import type { NodeHelp } from "./node-help-types";
 import type { NodeState, SystemId } from "./types";
 
-export interface NodeHelp {
-  /** O que é e o que faz no dia a dia */
-  what: string;
-  /** Qual processo no servidor usa (quando aplicável) */
-  process?: string;
-  /** Arquivo / variável da chave — nunca o valor */
-  credential?: string;
-  extra?: string;
-}
-
-const HELP: Record<string, NodeHelp> = {
+const TEAM: Record<string, NodeHelp> = {
   "igsystem:users": {
     what: "Pessoas que abrem o dashboard no navegador e leem as cores nas planilhas. Não roda no servidor.",
   },
@@ -24,7 +17,8 @@ const HELP: Record<string, NodeHelp> = {
   "igsystem:worker": {
     what: "Processo Node que executa a coleta (run diária ~08:00 BRT e runs manuais): Instagram via TikHub, MLS, ERP e gravação nas planilhas.",
     process: "igsystem worker (supervisor, tick 10 s, uma run por vez)",
-    credential: "Usa TIKHUB_KEY, MLS_API_KEY, ALIAS_API_KEY no .env e a conta Google em secrets\\google-service-account.json (GOOGLE_SERVICE_ACCOUNT_FILE) para Sheets.",
+    credential:
+      "Usa TIKHUB_KEY, MLS_API_KEY, ALIAS_API_KEY no .env e a conta Google em secrets\\google-service-account.json (GOOGLE_SERVICE_ACCOUNT_FILE) para Sheets.",
   },
   "igsystem:cloudflared": {
     what: "Cliente cloudflared que mantém o túnel até o Cloudflare; leva o HTTPS público até o web local.",
@@ -108,39 +102,12 @@ const HELP: Record<string, NodeHelp> = {
   "content-pipeline:farmext": { what: "Painel externo da phone farm que recebe links e dispara posts." },
 };
 
-function publicCredential(text: string): string {
-  if (/C:\\Hive|secrets\\|\.env|google-service|service-account/i.test(text)) {
-    return "Credenciais e caminhos no servidor Windows (detalhe com login da equipe).";
-  }
-  return text;
-}
-
-export function getNodeHelp(
-  system: SystemId,
-  nodeId: string,
-  nodeState?: NodeState,
-  opts?: { teamDetail?: boolean },
-): NodeHelp | null {
-  const key = `${system}:${nodeId}`;
-  const base = HELP[key];
+export function getTeamNodeHelp(system: SystemId, nodeId: string, nodeState?: NodeState): NodeHelp | null {
+  const base = TEAM[`${system}:${nodeId}`];
   if (!base) return null;
-  const teamDetail = opts?.teamDetail ?? true;
   const copy = { ...base };
-  if (!teamDetail) {
-    if (copy.credential) copy.credential = publicCredential(copy.credential);
-    if (copy.process && /C:\\Hive/i.test(copy.process)) {
-      copy.process = copy.process.replace(/C:\\Hive\\[^\s)]+/g, "servidor Hive");
-    }
-  } else if (nodeState?.saEmail && (nodeId === "sheets" || nodeId === "drive")) {
+  if (nodeState?.saEmail && (nodeId === "sheets" || nodeId === "drive")) {
     copy.extra = `Conta de serviço (e-mail): ${nodeState.saEmail}`;
   }
   return copy;
-}
-
-export function formatHelpCard(help: NodeHelp): string {
-  const lines = [help.what];
-  if (help.process) lines.push(`Processo: ${help.process}`);
-  if (help.credential) lines.push(`Chave/arquivo: ${help.credential}`);
-  if (help.extra) lines.push(help.extra);
-  return lines.join("\n\n");
 }

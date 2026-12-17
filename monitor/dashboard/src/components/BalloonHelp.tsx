@@ -2,7 +2,9 @@
 
 import { HelpCircle } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { formatHelpCard, getNodeHelp } from "@/lib/node-help";
+import { formatHelpCard } from "@/lib/node-help-types";
+import { getPublicNodeHelp } from "@/lib/node-help-public";
+import type { NodeHelp } from "@/lib/node-help-types";
 import type { NodeState, SystemId } from "@/lib/types";
 
 interface Props {
@@ -13,12 +15,31 @@ interface Props {
 }
 
 export function BalloonHelp({ system, nodeId, nodeState, teamDetail }: Props) {
-  const help = getNodeHelp(system, nodeId, nodeState, { teamDetail });
+  const [help, setHelp] = useState<NodeHelp | null>(() => getPublicNodeHelp(system, nodeId));
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const tipId = useId();
 
   const close = useCallback(() => setOpen(false), []);
+
+  useEffect(() => {
+    setHelp(getPublicNodeHelp(system, nodeId));
+  }, [system, nodeId]);
+
+  useEffect(() => {
+    if (!teamDetail || !open) return;
+    const params = new URLSearchParams({ system, nodeId });
+    if (nodeState?.saEmail) params.set("saEmail", nodeState.saEmail);
+    let cancelled = false;
+    void fetch(`/api/node-help?${params}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { help?: NodeHelp } | null) => {
+        if (!cancelled && data?.help) setHelp(data.help);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [teamDetail, open, system, nodeId, nodeState?.saEmail]);
 
   useEffect(() => {
     if (!open) return;

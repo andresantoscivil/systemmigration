@@ -5,7 +5,10 @@ import { X } from "lucide-react";
 import type { MapNode } from "@/lib/maps";
 import { STATUS_COLOR, STATUS_LABEL, formatBRT, relative, sortIncidents } from "@/lib/format";
 import type { Incident, NodeState, ScanRecord, Status, SystemId } from "@/lib/types";
-import { getNodeHelp, formatHelpCard } from "@/lib/node-help";
+import { useEffect, useState } from "react";
+import { formatHelpCard } from "@/lib/node-help-types";
+import type { NodeHelp } from "@/lib/node-help-types";
+import { getPublicNodeHelp } from "@/lib/node-help-public";
 import { ICONS } from "./icons";
 import { IncidentAdvisorChat } from "./IncidentAdvisorChat";
 
@@ -55,7 +58,23 @@ function DrawerBody({ system, node, nodeState, incidents, scans, now, teamView, 
   const list = sortIncidents(incidents);
   const key = `${system}:${node.id}`;
   const history = scans.slice(-48);
-  const help = getNodeHelp(system, node.id, nodeState, { teamDetail: teamView });
+  const [help, setHelp] = useState<NodeHelp | null>(() => getPublicNodeHelp(system, node.id));
+
+  useEffect(() => {
+    setHelp(getPublicNodeHelp(system, node.id));
+    if (!teamView) return;
+    const params = new URLSearchParams({ system, nodeId: node.id });
+    if (nodeState?.saEmail) params.set("saEmail", nodeState.saEmail);
+    let cancelled = false;
+    void fetch(`/api/node-help?${params}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { help?: NodeHelp } | null) => {
+        if (!cancelled && data?.help) setHelp(data.help);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [system, node.id, teamView, nodeState?.saEmail]);
 
   return (
     <>
