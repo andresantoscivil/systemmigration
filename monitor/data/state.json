@@ -1,342 +1,411 @@
 {
-  "version": 1,
-  "updatedAt": "2026-12-17T17:30:00-03:00",
-  "scans": [
-    {
-      "at": "2026-12-17T17:30:00-03:00",
-      "durationSec": 0,
-      "summary": "Estado inicial do levantamento de 17/12 (sem varredura automática ainda).",
-      "statuses": {
-        "igsystem:watchdog": "ok",
-        "igsystem:cloudflare": "ok",
-        "igsystem:worker": "atencao",
-        "igsystem:cloudflared": "ok",
-        "igsystem:tikhub": "atencao",
-        "igsystem:mls": "atencao",
-        "igsystem:erp": "ok",
-        "igsystem:sheets": "falha",
-        "igsystem:web": "ok",
-        "igsystem:db": "ok",
-        "content-pipeline:watchdog": "ok",
-        "content-pipeline:cf": "ok",
-        "content-pipeline:tun": "atencao",
-        "content-pipeline:tunNew": "desconhecido",
-        "content-pipeline:portal": "atencao",
-        "content-pipeline:pm": "desconhecido",
-        "content-pipeline:auto": "desconhecido",
-        "content-pipeline:api": "ok",
-        "content-pipeline:ship": "atencao",
-        "content-pipeline:farm": "ok",
-        "content-pipeline:erp": "atencao",
-        "content-pipeline:washer": "atencao",
-        "content-pipeline:pdb": "ok",
-        "content-pipeline:sdb": "ok",
-        "content-pipeline:drive": "ok",
-        "content-pipeline:fdb": "ok",
-        "content-pipeline:farmext": "atencao"
-      }
-    }
-  ],
-  "nodes": {
-    "igsystem": {
-      "watchdog": {
-        "status": "ok",
-        "msg": "Rodando; relançou web, worker e túnel na migração de 16/12.",
-        "checkedAt": "2026-12-17T17:30:00-03:00"
-      },
-      "cloudflare": {
-        "status": "ok",
-        "msg": "O endereço público respondeu normalmente.",
-        "checkedAt": "2026-12-17T17:30:00-03:00"
-      },
-      "worker": {
-        "status": "atencao",
-        "msg": "Processo vivo, mas a run de hoje (#197) falhou em 1 s por causa da chave do Google.",
-        "checkedAt": "2026-12-17T17:30:00-03:00"
-      },
-      "cloudflared": {
-        "status": "ok",
-        "msg": "Túnel de pé (/ready 200); reconexões ocasionais, dentro do normal.",
-        "checkedAt": "2026-12-17T17:30:00-03:00"
-      },
-      "tikhub": {
-        "status": "atencao",
-        "msg": "Conta ok (saldo US$ 1.318), mas o feed de reels v1 falhou em 92% das contas em 16/12.",
-        "checkedAt": "2026-12-17T17:30:00-03:00"
-      },
-      "mls": {
-        "status": "atencao",
-        "msg": "25 landers não foram encontrados na última run.",
-        "checkedAt": "2026-12-17T17:30:00-03:00"
-      },
-      "erp": {
-        "status": "ok",
-        "msg": "Sem erros registrados.",
-        "checkedAt": "2026-12-17T17:30:00-03:00"
-      },
-      "sheets": {
-        "status": "falha",
-        "msg": "Chave da conta de serviço recusada (invalid_grant): a coleta não lê as planilhas.",
-        "checkedAt": "2026-12-17T17:30:00-03:00"
-      },
-      "web": {
-        "status": "ok",
-        "msg": "Site respondendo em 127.0.0.1:3200.",
-        "checkedAt": "2026-12-17T17:30:00-03:00"
-      },
-      "db": {
-        "status": "ok",
-        "msg": "Banco legível, ~655 MB, WAL normal.",
-        "checkedAt": "2026-12-17T17:30:00-03:00"
-      }
-    },
-    "content-pipeline": {
-      "watchdog": {
-        "status": "ok",
-        "msg": "Rodando; nenhum restart por crash desde a migração.",
-        "checkedAt": "2026-12-17T17:30:00-03:00"
-      },
-      "cf": {
-        "status": "ok",
-        "msg": "O endereço público respondeu normalmente.",
-        "checkedAt": "2026-12-17T17:30:00-03:00"
-      },
-      "tun": {
-        "status": "atencao",
-        "msg": "No ar, mas com muitas requisições abortadas por lentidão.",
-        "checkedAt": "2026-12-17T17:30:00-03:00"
-      },
-      "tunNew": {
-        "status": "desconhecido",
-        "msg": "Pronto, aguardando a troca de DNS.",
-        "checkedAt": "2026-12-17T17:30:00-03:00"
-      },
-      "portal": {
-        "status": "atencao",
-        "msg": "No ar; 4 respostas 502 em /api/pack-availability hoje às 09:48.",
-        "checkedAt": "2026-12-17T17:30:00-03:00"
-      },
-      "pm": {
-        "status": "desconhecido",
-        "msg": "Parado: o botão de apagar pack falha.",
-        "checkedAt": "2026-12-17T17:30:00-03:00"
-      },
-      "auto": {
-        "status": "desconhecido",
-        "msg": "Parado: a aba Automation responde 502.",
-        "checkedAt": "2026-12-17T17:30:00-03:00"
-      },
-      "api": {
-        "status": "ok",
-        "msg": "Respondendo; sem erros nos logs.",
-        "checkedAt": "2026-12-17T17:30:00-03:00"
-      },
-      "ship": {
-        "status": "atencao",
-        "msg": "No ar; 1 shipment esperando estoque (faltam 4 packs).",
-        "checkedAt": "2026-12-17T17:30:00-03:00"
-      },
-      "farm": {
-        "status": "ok",
-        "msg": "No ar; nenhuma entrega incerta; 37 telefones postaram em 24 h.",
-        "checkedAt": "2026-12-17T17:30:00-03:00"
-      },
-      "erp": {
-        "status": "atencao",
-        "msg": "9 niches retornam 'Model or niche not found'.",
-        "checkedAt": "2026-12-17T17:30:00-03:00"
-      },
-      "washer": {
-        "status": "atencao",
-        "msg": "58 batches falharam em dezembro, quase todos por GPU que não subiu.",
-        "checkedAt": "2026-12-17T17:30:00-03:00"
-      },
-      "pdb": {
-        "status": "ok",
-        "msg": "Banco legível (216 MB).",
-        "checkedAt": "2026-12-17T17:30:00-03:00"
-      },
-      "sdb": {
-        "status": "ok",
-        "msg": "Banco legível (68 MB).",
-        "checkedAt": "2026-12-17T17:30:00-03:00"
-      },
-      "drive": {
-        "status": "ok",
-        "msg": "Uploads em dia; 2 erros 5xx hoje foram refeitos pela fila.",
-        "checkedAt": "2026-12-17T17:30:00-03:00"
-      },
-      "fdb": {
-        "status": "ok",
-        "msg": "Banco legível.",
-        "checkedAt": "2026-12-17T17:30:00-03:00"
-      },
-      "farmext": {
-        "status": "atencao",
-        "msg": "Conexão depende de um cookie de navegador sem renovação.",
-        "checkedAt": "2026-12-17T17:30:00-03:00"
-      }
-    }
+ "version": 1,
+ "updatedAt": "2026-12-17T17:48:43-03:00",
+ "scans": [
+  {
+   "at": "2026-12-17T17:30:00-03:00",
+   "durationSec": 0,
+   "summary": "Estado inicial do levantamento de 17/12 (sem varredura automática ainda).",
+   "statuses": {
+    "igsystem:watchdog": "ok",
+    "igsystem:cloudflare": "ok",
+    "igsystem:worker": "atencao",
+    "igsystem:cloudflared": "ok",
+    "igsystem:tikhub": "atencao",
+    "igsystem:mls": "atencao",
+    "igsystem:erp": "ok",
+    "igsystem:sheets": "falha",
+    "igsystem:web": "ok",
+    "igsystem:db": "ok",
+    "content-pipeline:watchdog": "ok",
+    "content-pipeline:cf": "ok",
+    "content-pipeline:tun": "atencao",
+    "content-pipeline:tunNew": "desconhecido",
+    "content-pipeline:portal": "atencao",
+    "content-pipeline:pm": "desconhecido",
+    "content-pipeline:auto": "desconhecido",
+    "content-pipeline:api": "ok",
+    "content-pipeline:ship": "atencao",
+    "content-pipeline:farm": "ok",
+    "content-pipeline:erp": "atencao",
+    "content-pipeline:washer": "atencao",
+    "content-pipeline:pdb": "ok",
+    "content-pipeline:sdb": "ok",
+    "content-pipeline:drive": "ok",
+    "content-pipeline:fdb": "ok",
+    "content-pipeline:farmext": "atencao"
+   }
   },
-  "incidents": [
-    {
-      "id": "igsystem:sheets:invalid_grant",
-      "system": "igsystem",
-      "node": "sheets",
-      "severity": "falha",
-      "firstSeen": "2026-12-17T08:00:05-03:00",
-      "lastSeen": "2026-12-17T08:00:05-03:00",
-      "count": 14,
-      "summary": "A chave do Google foi recusada (invalid_grant): a coleta diária parou nos 14 modelos.",
-      "open": true,
-      "evidence": "Run #197: invalid_grant: account not found (14 modelos, 0 chamadas ao Instagram)",
-      "key": "igsystem:sheets:invalid_grant"
-    },
-    {
-      "id": "igsystem:worker:run_failed",
-      "system": "igsystem",
-      "node": "worker",
-      "severity": "atencao",
-      "firstSeen": "2026-12-17T08:00:05-03:00",
-      "lastSeen": "2026-12-17T08:00:05-03:00",
-      "count": 1,
-      "summary": "A run agendada de hoje (#197) falhou em 1 segundo e não coletou nada.",
-      "open": true,
-      "evidence": "Run #197 failed in 1s - 0 Instagram calls",
-      "key": "igsystem:worker:run_failed"
-    },
-    {
-      "id": "igsystem:tikhub:reels_400",
-      "system": "igsystem",
-      "node": "tikhub",
-      "severity": "atencao",
-      "firstSeen": "2026-12-15T10:20:00-03:00",
-      "lastSeen": "2026-12-16T14:58:37-03:00",
-      "count": 777,
-      "summary": "O feed de reels da TikHub (v1) devolveu 400 'Please retry' em 777 de 840 contas; nenhum reel gravado em 16/12.",
-      "open": true,
-      "evidence": "HTTP 400: Request failed. Please retry. ... You won't be charged for this request.",
-      "key": "igsystem:tikhub:reels_400"
-    },
-    {
-      "id": "igsystem:mls:lander_missing",
-      "system": "igsystem",
-      "node": "mls",
-      "severity": "atencao",
-      "firstSeen": "2026-12-16T14:30:00-03:00",
-      "lastSeen": "2026-12-16T15:01:18-03:00",
-      "count": 25,
-      "summary": "25 landers do mylocalsocials não foram encontrados; os cliques dessas contas ficam zerados.",
-      "open": true,
-      "evidence": "Landing page not found",
-      "key": "igsystem:mls:lander_missing"
-    },
-    {
-      "id": "igsystem:watchdog:bom",
-      "system": "igsystem",
-      "node": "watchdog",
-      "severity": "atencao",
-      "firstSeen": "2026-12-16T14:10:16-03:00",
-      "lastSeen": "2026-12-16T14:10:16-03:00",
-      "count": 1,
-      "summary": "O watchdog caiu ao ler watchdog-apps.json com BOM; corrigido com utf-8-sig.",
-      "open": false,
-      "evidence": "UnicodeDecodeError / JSONDecodeError em watchdog-apps.json",
-      "resolvedAt": "2026-12-16T14:11:49-03:00",
-      "key": "igsystem:watchdog:bom"
-    },
-    {
-      "id": "content-pipeline:washer:gpu",
-      "system": "content-pipeline",
-      "node": "washer",
-      "severity": "atencao",
-      "firstSeen": "2026-12-01T00:00:00-03:00",
-      "lastSeen": "2026-12-17T12:00:00-03:00",
-      "count": 58,
-      "summary": "58 batches falharam em dezembro: a GPU do RunPod não subiu ou o upload ao washer expirou.",
-      "open": true,
-      "evidence": "RunPod GPU not set up (29) · write timeout no upload (28)",
-      "key": "content-pipeline:washer:gpu"
-    },
-    {
-      "id": "content-pipeline:portal:502",
-      "system": "content-pipeline",
-      "node": "portal",
-      "severity": "atencao",
-      "firstSeen": "2026-12-17T09:48:00-03:00",
-      "lastSeen": "2026-12-17T09:48:00-03:00",
-      "count": 4,
-      "summary": "O portal devolveu 502 em /api/pack-availability porque a API demorou a responder.",
-      "open": true,
-      "evidence": "502 Bad Gateway /api/pack-availability x4",
-      "key": "content-pipeline:portal:502"
-    },
-    {
-      "id": "content-pipeline:tun:aborts",
-      "system": "content-pipeline",
-      "node": "tun",
-      "severity": "atencao",
-      "firstSeen": "2026-12-16T13:51:00-03:00",
-      "lastSeen": "2026-12-17T15:34:00-03:00",
-      "count": 191,
-      "summary": "O túnel legado registrou 191 requisições abortadas: o navegador desistiu por lentidão.",
-      "open": true,
-      "evidence": "context canceled",
-      "key": "content-pipeline:tun:aborts"
-    },
-    {
-      "id": "content-pipeline:drive:5xx",
-      "system": "content-pipeline",
-      "node": "drive",
-      "severity": "atencao",
-      "firstSeen": "2026-12-17T10:00:00-03:00",
-      "lastSeen": "2026-12-17T10:00:00-03:00",
-      "count": 2,
-      "summary": "O Drive respondeu 503 e 500 em 2 uploads; a fila tentou de novo e concluiu.",
-      "open": false,
-      "evidence": "HttpError 503 / 500",
-      "resolvedAt": "2026-12-17T10:05:00-03:00",
-      "key": "content-pipeline:drive:5xx"
-    },
-    {
-      "id": "content-pipeline:erp:niche_not_found",
-      "system": "content-pipeline",
-      "node": "erp",
-      "severity": "atencao",
-      "firstSeen": "2026-12-16T13:51:00-03:00",
-      "lastSeen": "2026-12-17T15:34:00-03:00",
-      "count": 9,
-      "summary": "9 niches do ERP retornam 'Model or niche not found' e não sincronizam.",
-      "open": true,
-      "evidence": "Model or niche not found",
-      "key": "content-pipeline:erp:niche_not_found"
-    },
-    {
-      "id": "content-pipeline:ship:pending_build",
-      "system": "content-pipeline",
-      "node": "ship",
-      "severity": "atencao",
-      "firstSeen": "2026-12-16T13:51:00-03:00",
-      "lastSeen": "2026-12-17T15:34:00-03:00",
-      "count": 1,
-      "summary": "Um shipment está esperando estoque: faltam 4 packs de 20.",
-      "open": true,
-      "evidence": "Pending build ... 4 pack shortage",
-      "key": "content-pipeline:ship:pending_build"
-    },
-    {
-      "id": "content-pipeline:auto:stopped",
-      "system": "content-pipeline",
-      "node": "auto",
-      "severity": "atencao",
-      "firstSeen": "2026-12-16T13:51:00-03:00",
-      "lastSeen": "2026-12-17T15:34:00-03:00",
-      "count": 1,
-      "summary": "A aba Automation responde 502 porque o serviço 8872 está parado.",
-      "open": true,
-      "evidence": "GET /api/automation/* -> 502",
-      "key": "content-pipeline:auto:stopped"
-    }
-  ],
-  "offsets": {}
+  {
+   "at": "2026-12-17T17:48:43-03:00",
+   "durationSec": 6.9,
+   "summary": "1 falha e 5 atenções.",
+   "statuses": {
+    "igsystem:watchdog": "ok",
+    "igsystem:cloudflare": "ok",
+    "igsystem:worker": "atencao",
+    "igsystem:cloudflared": "ok",
+    "igsystem:tikhub": "desconhecido",
+    "igsystem:mls": "atencao",
+    "igsystem:erp": "ok",
+    "igsystem:sheets": "falha",
+    "igsystem:web": "ok",
+    "igsystem:db": "ok",
+    "content-pipeline:watchdog": "ok",
+    "content-pipeline:cf": "ok",
+    "content-pipeline:tun": "ok",
+    "content-pipeline:tunNew": "desconhecido",
+    "content-pipeline:portal": "ok",
+    "content-pipeline:pm": "desconhecido",
+    "content-pipeline:auto": "desconhecido",
+    "content-pipeline:api": "ok",
+    "content-pipeline:ship": "atencao",
+    "content-pipeline:farm": "ok",
+    "content-pipeline:erp": "atencao",
+    "content-pipeline:washer": "atencao",
+    "content-pipeline:pdb": "ok",
+    "content-pipeline:sdb": "ok",
+    "content-pipeline:drive": "ok",
+    "content-pipeline:fdb": "ok",
+    "content-pipeline:farmext": "ok"
+   }
+  }
+ ],
+ "nodes": {
+  "igsystem": {
+   "watchdog": {
+    "status": "ok",
+    "msg": "Watchdog rodando.",
+    "checkedAt": "2026-12-17T17:48:43-03:00"
+   },
+   "cloudflare": {
+    "status": "ok",
+    "msg": "O endereço público respondeu normalmente.",
+    "checkedAt": "2026-12-17T17:48:43-03:00"
+   },
+   "worker": {
+    "status": "atencao",
+    "msg": "A run agendada #197 falhou e não coletou nada: a chave do Google foi recusada.",
+    "checkedAt": "2026-12-17T17:48:43-03:00"
+   },
+   "cloudflared": {
+    "status": "ok",
+    "msg": "Túnel conectado (4 conexões).",
+    "checkedAt": "2026-12-17T17:48:43-03:00"
+   },
+   "tikhub": {
+    "status": "desconhecido",
+    "msg": "Saldo não verificado nesta rodada; a checagem usou a URL errada e vai repetir.",
+    "checkedAt": "2026-12-17T17:48:43-03:00"
+   },
+   "mls": {
+    "status": "atencao",
+    "msg": "847 contas ativas sem lander encontrado no mylocalsocials.",
+    "checkedAt": "2026-12-17T17:48:43-03:00"
+   },
+   "erp": {
+    "status": "ok",
+    "msg": "Sem erros registrados.",
+    "checkedAt": "2026-12-17T17:30:00-03:00"
+   },
+   "sheets": {
+    "status": "falha",
+    "msg": "A chave do Google foi recusada: a coleta diária não consegue ler as planilhas.",
+    "checkedAt": "2026-12-17T17:48:43-03:00"
+   },
+   "web": {
+    "status": "ok",
+    "msg": "Site respondendo em 127.0.0.1:3200.",
+    "checkedAt": "2026-12-17T17:48:43-03:00"
+   },
+   "db": {
+    "status": "ok",
+    "msg": "Banco legível, 656 MB (WAL 4 MB).",
+    "checkedAt": "2026-12-17T17:48:43-03:00"
+   }
+  },
+  "content-pipeline": {
+   "watchdog": {
+    "status": "ok",
+    "msg": "Watchdog rodando.",
+    "checkedAt": "2026-12-17T17:48:43-03:00"
+   },
+   "cf": {
+    "status": "ok",
+    "msg": "O endereço público respondeu normalmente.",
+    "checkedAt": "2026-12-17T17:48:43-03:00"
+   },
+   "tun": {
+    "status": "ok",
+    "msg": "Túnel legado conectado (4 conexões).",
+    "checkedAt": "2026-12-17T17:48:43-03:00"
+   },
+   "tunNew": {
+    "status": "desconhecido",
+    "msg": "Túnel novo conectado, aguardando a troca de DNS.",
+    "checkedAt": "2026-12-17T17:48:43-03:00"
+   },
+   "portal": {
+    "status": "ok",
+    "msg": "Portal respondendo.",
+    "checkedAt": "2026-12-17T17:48:43-03:00"
+   },
+   "pm": {
+    "status": "desconhecido",
+    "msg": "pack_manage continua parado (esperado).",
+    "checkedAt": "2026-12-17T17:48:43-03:00"
+   },
+   "auto": {
+    "status": "desconhecido",
+    "msg": "automation continua parado (esperado).",
+    "checkedAt": "2026-12-17T17:48:43-03:00"
+   },
+   "api": {
+    "status": "ok",
+    "msg": "Pipeline API respondendo.",
+    "checkedAt": "2026-12-17T17:48:43-03:00"
+   },
+   "ship": {
+    "status": "atencao",
+    "msg": "1 shipment esperando estoque há 31 h.",
+    "checkedAt": "2026-12-17T17:48:43-03:00"
+   },
+   "farm": {
+    "status": "ok",
+    "msg": "Farm Bridge respondendo.",
+    "checkedAt": "2026-12-17T17:48:43-03:00"
+   },
+   "erp": {
+    "status": "atencao",
+    "msg": "9 niches retornam 'Model or niche not found'.",
+    "checkedAt": "2026-12-17T17:30:00-03:00"
+   },
+   "washer": {
+    "status": "atencao",
+    "msg": "1 batch foi recusado por vídeo acima de 30 s nas últimas 24 h.",
+    "checkedAt": "2026-12-17T17:48:43-03:00"
+   },
+   "pdb": {
+    "status": "ok",
+    "msg": "Banco legível (206 MB).",
+    "checkedAt": "2026-12-17T17:48:43-03:00"
+   },
+   "sdb": {
+    "status": "ok",
+    "msg": "Banco legível (64 MB).",
+    "checkedAt": "2026-12-17T17:48:43-03:00"
+   },
+   "drive": {
+    "status": "ok",
+    "msg": "Uploads para o Drive sem erro nas últimas 24 h.",
+    "checkedAt": "2026-12-17T17:48:43-03:00"
+   },
+   "fdb": {
+    "status": "ok",
+    "msg": "Banco legível (6 MB).",
+    "checkedAt": "2026-12-17T17:48:43-03:00"
+   },
+   "farmext": {
+    "status": "ok",
+    "msg": "37 telefones postaram nas últimas 24 h.",
+    "checkedAt": "2026-12-17T17:48:43-03:00"
+   }
+  }
+ },
+ "incidents": [
+  {
+   "id": "igsystem:sheets:invalid_grant",
+   "system": "igsystem",
+   "node": "sheets",
+   "severity": "falha",
+   "firstSeen": "2026-12-17T08:00:05-03:00",
+   "lastSeen": "2026-12-17T17:48:43-03:00",
+   "count": 14,
+   "summary": "A chave do Google foi recusada: a coleta diária não consegue ler as planilhas.",
+   "open": true,
+   "evidence": "invalid_grant: account not found",
+   "key": "igsystem:sheets:invalid_grant",
+   "missedScans": 0
+  },
+  {
+   "id": "igsystem:worker:run_failed",
+   "system": "igsystem",
+   "node": "worker",
+   "severity": "atencao",
+   "firstSeen": "2026-12-17T08:00:05-03:00",
+   "lastSeen": "2026-12-17T17:48:43-03:00",
+   "count": 1,
+   "summary": "A run agendada #197 falhou e não coletou nada: a chave do Google foi recusada.",
+   "open": true,
+   "evidence": "invalid_grant: account not found",
+   "key": "igsystem:worker:run_failed",
+   "missedScans": 0
+  },
+  {
+   "id": "igsystem:tikhub:reels_400",
+   "system": "igsystem",
+   "node": "tikhub",
+   "severity": "atencao",
+   "firstSeen": "2026-12-15T10:20:00-03:00",
+   "lastSeen": "2026-12-16T14:58:37-03:00",
+   "count": 777,
+   "summary": "O feed de reels da TikHub (v1) devolveu 400 'Please retry' em 777 de 840 contas; nenhum reel gravado em 16/12.",
+   "open": true,
+   "evidence": "HTTP 400: Request failed. Please retry. ... You won't be charged for this request.",
+   "key": "igsystem:tikhub:reels_400",
+   "missedScans": 1
+  },
+  {
+   "id": "igsystem:mls:lander_missing",
+   "system": "igsystem",
+   "node": "mls",
+   "severity": "atencao",
+   "firstSeen": "2026-12-16T14:30:00-03:00",
+   "lastSeen": "2026-12-17T17:48:43-03:00",
+   "count": 25,
+   "summary": "847 contas ativas sem lander encontrado no mylocalsocials.",
+   "open": true,
+   "evidence": "Landing page not found",
+   "key": "igsystem:mls:lander_missing",
+   "missedScans": 0
+  },
+  {
+   "id": "igsystem:watchdog:bom",
+   "system": "igsystem",
+   "node": "watchdog",
+   "severity": "atencao",
+   "firstSeen": "2026-12-16T14:10:16-03:00",
+   "lastSeen": "2026-12-16T14:10:16-03:00",
+   "count": 1,
+   "summary": "O watchdog caiu ao ler watchdog-apps.json com BOM; corrigido com utf-8-sig.",
+   "open": false,
+   "evidence": "UnicodeDecodeError / JSONDecodeError em watchdog-apps.json",
+   "resolvedAt": "2026-12-16T14:11:49-03:00",
+   "key": "igsystem:watchdog:bom"
+  },
+  {
+   "id": "content-pipeline:washer:gpu",
+   "system": "content-pipeline",
+   "node": "washer",
+   "severity": "atencao",
+   "firstSeen": "2026-12-01T00:00:00-03:00",
+   "lastSeen": "2026-12-17T12:00:00-03:00",
+   "count": 58,
+   "summary": "58 batches falharam em dezembro: a GPU do RunPod não subiu ou o upload ao washer expirou.",
+   "open": true,
+   "evidence": "RunPod GPU not set up (29) · write timeout no upload (28)",
+   "key": "content-pipeline:washer:gpu",
+   "missedScans": 1
+  },
+  {
+   "id": "content-pipeline:portal:502",
+   "system": "content-pipeline",
+   "node": "portal",
+   "severity": "atencao",
+   "firstSeen": "2026-12-17T09:48:00-03:00",
+   "lastSeen": "2026-12-17T09:48:00-03:00",
+   "count": 4,
+   "summary": "O portal devolveu 502 em /api/pack-availability porque a API demorou a responder.",
+   "open": true,
+   "evidence": "502 Bad Gateway /api/pack-availability x4",
+   "key": "content-pipeline:portal:502",
+   "missedScans": 1
+  },
+  {
+   "id": "content-pipeline:tun:aborts",
+   "system": "content-pipeline",
+   "node": "tun",
+   "severity": "atencao",
+   "firstSeen": "2026-12-16T13:51:00-03:00",
+   "lastSeen": "2026-12-17T15:34:00-03:00",
+   "count": 191,
+   "summary": "O túnel legado registrou 191 requisições abortadas: o navegador desistiu por lentidão.",
+   "open": true,
+   "evidence": "context canceled",
+   "key": "content-pipeline:tun:aborts",
+   "missedScans": 1
+  },
+  {
+   "id": "content-pipeline:drive:5xx",
+   "system": "content-pipeline",
+   "node": "drive",
+   "severity": "atencao",
+   "firstSeen": "2026-12-17T10:00:00-03:00",
+   "lastSeen": "2026-12-17T10:00:00-03:00",
+   "count": 2,
+   "summary": "O Drive respondeu 503 e 500 em 2 uploads; a fila tentou de novo e concluiu.",
+   "open": false,
+   "evidence": "HttpError 503 / 500",
+   "resolvedAt": "2026-12-17T10:05:00-03:00",
+   "key": "content-pipeline:drive:5xx"
+  },
+  {
+   "id": "content-pipeline:erp:niche_not_found",
+   "system": "content-pipeline",
+   "node": "erp",
+   "severity": "atencao",
+   "firstSeen": "2026-12-16T13:51:00-03:00",
+   "lastSeen": "2026-12-17T15:34:00-03:00",
+   "count": 9,
+   "summary": "9 niches do ERP retornam 'Model or niche not found' e não sincronizam.",
+   "open": true,
+   "evidence": "Model or niche not found",
+   "key": "content-pipeline:erp:niche_not_found",
+   "missedScans": 1
+  },
+  {
+   "id": "content-pipeline:ship:pending_build",
+   "system": "content-pipeline",
+   "node": "ship",
+   "severity": "atencao",
+   "firstSeen": "2026-12-16T13:51:00-03:00",
+   "lastSeen": "2026-12-17T17:48:43-03:00",
+   "count": 1,
+   "summary": "1 shipment esperando estoque há 31 h.",
+   "open": true,
+   "evidence": "Shipment build failed: Cannot build shipment: 4 pack shortage",
+   "key": "content-pipeline:ship:pending_build",
+   "missedScans": 0
+  },
+  {
+   "id": "content-pipeline:auto:stopped",
+   "system": "content-pipeline",
+   "node": "auto",
+   "severity": "atencao",
+   "firstSeen": "2026-12-16T13:51:00-03:00",
+   "lastSeen": "2026-12-17T15:34:00-03:00",
+   "count": 1,
+   "summary": "A aba Automation responde 502 porque o serviço 8872 está parado.",
+   "open": true,
+   "evidence": "GET /api/automation/* -> 502",
+   "key": "content-pipeline:auto:stopped",
+   "missedScans": 1
+  },
+  {
+   "id": "content-pipeline:washer:batch_duration",
+   "key": "content-pipeline:washer:batch_duration",
+   "system": "content-pipeline",
+   "node": "washer",
+   "severity": "atencao",
+   "firstSeen": "2026-12-17T17:48:43-03:00",
+   "lastSeen": "2026-12-17T17:48:43-03:00",
+   "count": 1,
+   "summary": "1 batch foi recusado por vídeo acima de 30 s nas últimas 24 h.",
+   "open": true,
+   "missedScans": 0,
+   "evidence": "variant POST /v1/uploads/u_524eeb18c045/finish: HTTP 400: <id>.mp4 is 31 seconds long. The limit is 30 seconds — upload a shorter cl"
+  }
+ ],
+ "offsets": {
+  "ig/worker": 40001,
+  "ig/web": 1143,
+  "ig/tunnel": 16267,
+  "cp/api": 251452,
+  "cp/portal": 644115,
+  "cp/shipping": 1166861,
+  "cp/farm": 21996,
+  "cp/watchdog": 1850,
+  "cp/legacy": 87690,
+  "cp/newtunnel": 1626
+ }
 }
