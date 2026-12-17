@@ -6,6 +6,7 @@ from monitor.widget.logic import (
     lights_for_state,
     notification_plan,
     popup_text,
+    problem_count,
     system_light,
 )
 
@@ -53,6 +54,22 @@ class WidgetLogicTests(unittest.TestCase):
         self.assertFalse(lights["igsystem"]["red"])
         self.assertTrue(lights["content-pipeline"]["red"])
         self.assertIn("shipment", popup_text(lights["content-pipeline"]))
+
+    def test_problem_count_ignores_desconhecido(self):
+        now = datetime.now(BRT)
+        state = sample_state(
+            nodes={
+                "igsystem": {
+                    "sheets": {"status": "falha", "msg": "x"},
+                    "worker": {"status": "atencao", "msg": "y"},
+                    "pm": {"status": "desconhecido", "msg": "z"},
+                },
+                "content-pipeline": {"api": {"status": "ok", "msg": "Ok."}},
+            }
+        )
+        self.assertEqual(problem_count(state, "igsystem"), (1, 1, 2))
+        light = system_light(state, "igsystem", now)
+        self.assertEqual(light["problemCount"], 2)
 
     def test_desconhecido_alone_not_red(self):
         now = datetime.now(BRT)

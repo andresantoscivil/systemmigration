@@ -4,6 +4,20 @@
   Lê o state.json público; notifica no Windows ao abrir problema e a cada 60 min enquanto persistir.
 #>
 $ErrorActionPreference = 'Stop'
+$DataDirEarly = Join-Path $env:LOCALAPPDATA 'HiveMonitor'
+
+trap {
+  if (-not (Test-Path $DataDirEarly)) {
+    New-Item -ItemType Directory -Path $DataDirEarly -Force | Out-Null
+  }
+  $log = Join-Path $DataDirEarly 'widget.log'
+  "$(Get-Date -Format o) $_" | Out-File -Append -Encoding UTF8 $log
+  try {
+    Add-Type -AssemblyName PresentationFramework -ErrorAction SilentlyContinue | Out-Null
+    [System.Windows.MessageBox]::Show("Não foi possível abrir a janelinha.`nDetalhe em: $log", 'Hive Monitor', 'OK', 'Error') | Out-Null
+  } catch {}
+  exit 1
+}
 
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 Get-ChildItem -LiteralPath $ScriptDir -File -ErrorAction SilentlyContinue |
@@ -24,6 +38,13 @@ $Labels = @{
   'igsystem' = 'IGSystem'
   'content-pipeline' = 'Pipeline'
 }
+$SystemUrls = @{
+  'igsystem' = 'https://instagram.hivemarketingspace.com'
+  'content-pipeline' = 'https://pipeline.hivemarketingspace.com'
+}
+$ColorOk = '#22C55E'
+$ColorWarn = '#F59E0B'
+$ColorBad = '#EF4444'
 
 function Ensure-DataDir {
   if (-not (Test-Path $DataDir)) { New-Item -ItemType Directory -Path $DataDir -Force | Out-Null }
@@ -90,10 +111,25 @@ function Test-NodeProblems($State, [string]$System) {
   return $false
 }
 
+function Get-SystemProblemCounts($State, [string]$System) {
+  $falhas = 0
+  $atencoes = 0
+  $nodes = Get-SystemNodes $State $System
+  if ($nodes) {
+    foreach ($p in $nodes.PSObject.Properties) {
+      $st = [string]$p.Value.status
+      if ($st -eq 'falha') { $falhas++ }
+      elseif ($st -eq 'atencao') { $atencoes++ }
+    }
+  }
+  return @{ falhas = $falhas; atencoes = $atencoes; total = ($falhas + $atencoes) }
+}
+
 function Get-SystemLight($State, [string]$System) {
   $stale = Test-Stale $State
   $incidents = @(Get-OpenIncidents $State $System)
   $nodeProb = Test-NodeProblems $State $System
+  $counts = Get-SystemProblemCounts $State $System
   $red = $stale -or ($incidents.Count -gt 0) -or $nodeProb
   $messages = New-Object System.Collections.Generic.List[string]
   if ($stale) { $messages.Add('A monitoração parou de atualizar (sem varredura recente).') | Out-Null }
@@ -116,7 +152,16 @@ function Get-SystemLight($State, [string]$System) {
     red = $red
     stale = $stale
     messages = $messages.ToArray()
+    falhas = $counts.falhas
+    atencoes = $counts.atencoes
+    problemCount = $counts.total
+    url = $SystemUrls[$System]
   }
+}
+
+function Open-SystemUrl([string]$Url) {
+  if (-not $Url) { return }
+  Start-Process $Url
 }
 
 function Get-MonitorState {
@@ -220,33 +265,35 @@ $top = if ($pos -and $pos.top) { [double]$pos.top } else { 40.0 }
 $xaml = @"
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Hive Monitor" Width="340" Height="56"
+        Title="Hive Monitor" SizeToContent="WidthAndHeight"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         Topmost="True" ShowInTaskbar="False" ResizeMode="NoResize"
         Left="$left" Top="$top">
-  <Border Background="#CC0F172A" CornerRadius="14" BorderBrush="#334155" BorderThickness="1" Padding="10,8" Name="RootBorder">
-    <Grid>
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*"/>
-        <ColumnDefinition Width="Auto"/>
-      </Grid.ColumnDefinitions>
-      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Grid.Column="0">
-        <StackPanel Orientation="Horizontal" Margin="0,0,16,0" Cursor="Hand" Name="IgPanel" Tag="igsystem">
-          <Ellipse Name="IgLight" Width="12" Height="12" Fill="#34D399" Margin="0,0,6,0"/>
-          <TextBlock Name="IgLabel" Text="IGSystem" Foreground="#F8FAFC" FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold"/>
-          <TextBlock Name="IgAlert" Text="!" Foreground="#FB7185" FontWeight="Bold" Margin="4,0,0,0" Visibility="Collapsed"/>
-        </StackPanel>
-        <StackPanel Orientation="Horizontal" Cursor="Hand" Name="CpPanel" Tag="content-pipeline">
-          <Ellipse Name="CpLight" Width="12" Height="12" Fill="#34D399" Margin="0,0,6,0"/>
-          <TextBlock Name="CpLabel" Text="Pipeline" Foreground="#F8FAFC" FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold"/>
-          <TextBlock Name="CpAlert" Text="!" Foreground="#FB7185" FontWeight="Bold" Margin="4,0,0,0" Visibility="Collapsed"/>
-        </StackPanel>
-      </StackPanel>
-      <Button Grid.Column="1" Content="×" Width="22" Height="22" Margin="8,0,0,0"
-              Background="#1E293B" Foreground="#94A3B8" BorderThickness="0" Cursor="Hand"
-              FontSize="14" Name="BtnClose"/>
-    </Grid>
-  </Border>
+  <StackPanel Orientation="Horizontal" Name="RootPanel" Background="Transparent" Margin="2">
+    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0" Name="IgRow">
+      <Ellipse Name="IgLight" Width="11" Height="11" Fill="#22C55E" Margin="0,0,5,0" VerticalAlignment="Center"/>
+      <TextBlock Name="IgCount" Text="" Foreground="#B91C1C" FontFamily="Segoe UI" FontSize="12" FontWeight="Bold" Margin="0,0,3,0" VerticalAlignment="Center" Visibility="Collapsed">
+        <TextBlock.Effect><DropShadowEffect Color="White" BlurRadius="4" ShadowDepth="0" Opacity="0.95"/></TextBlock.Effect>
+      </TextBlock>
+      <TextBlock Name="IgLabel" Text="IGSystem" Foreground="#0F172A" FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold" Cursor="Hand" VerticalAlignment="Center" ToolTip="Ver resumo">
+        <TextBlock.Effect><DropShadowEffect Color="White" BlurRadius="4" ShadowDepth="0" Opacity="0.95"/></TextBlock.Effect>
+      </TextBlock>
+      <Button Name="IgLink" Content="↗" Width="20" Height="20" Padding="0" Margin="2,0,0,0" FontSize="11" FontWeight="Bold" Foreground="#475569" Background="Transparent" BorderThickness="0" Cursor="Hand" ToolTip="Abrir site" VerticalAlignment="Center"/>
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0" Name="CpRow">
+      <Ellipse Name="CpLight" Width="11" Height="11" Fill="#22C55E" Margin="0,0,5,0" VerticalAlignment="Center"/>
+      <TextBlock Name="CpCount" Text="" Foreground="#B91C1C" FontFamily="Segoe UI" FontSize="12" FontWeight="Bold" Margin="0,0,3,0" VerticalAlignment="Center" Visibility="Collapsed">
+        <TextBlock.Effect><DropShadowEffect Color="White" BlurRadius="4" ShadowDepth="0" Opacity="0.95"/></TextBlock.Effect>
+      </TextBlock>
+      <TextBlock Name="CpLabel" Text="Pipeline" Foreground="#0F172A" FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold" Cursor="Hand" VerticalAlignment="Center" ToolTip="Ver resumo">
+        <TextBlock.Effect><DropShadowEffect Color="White" BlurRadius="4" ShadowDepth="0" Opacity="0.95"/></TextBlock.Effect>
+      </TextBlock>
+      <Button Name="CpLink" Content="↗" Width="20" Height="20" Padding="0" Margin="2,0,0,0" FontSize="11" FontWeight="Bold" Foreground="#475569" Background="Transparent" BorderThickness="0" Cursor="Hand" ToolTip="Abrir site" VerticalAlignment="Center"/>
+    </StackPanel>
+    <Button Name="BtnClose" Content="×" Width="18" Height="18" Padding="0" Margin="2,0,0,0"
+            Background="Transparent" Foreground="#64748B" BorderThickness="0" Cursor="Hand"
+            FontSize="14" FontWeight="Bold" ToolTip="Fechar" VerticalAlignment="Center"/>
+  </StackPanel>
 </Window>
 "@
 
@@ -255,69 +302,71 @@ $win = [Windows.Markup.XamlReader]::Load($reader)
 
 $IgLight = $win.FindName('IgLight')
 $CpLight = $win.FindName('CpLight')
-$IgAlert = $win.FindName('IgAlert')
-$CpAlert = $win.FindName('CpAlert')
-$IgPanel = $win.FindName('IgPanel')
-$CpPanel = $win.FindName('CpPanel')
+$IgCount = $win.FindName('IgCount')
+$CpCount = $win.FindName('CpCount')
+$IgLabel = $win.FindName('IgLabel')
+$CpLabel = $win.FindName('CpLabel')
+$IgLink = $win.FindName('IgLink')
+$CpLink = $win.FindName('CpLink')
 $BtnClose = $win.FindName('BtnClose')
 
-$script:dragging = $false
-$script:dragStart = $null
-
-$win.Add_MouseLeftButtonDown({
-  if ($_.OriginalSource -is [System.Windows.Controls.Button]) { return }
-})
-
-$handlerDrag = {
-  param($s, $e)
-  if ($e.ButtonState -eq 'Pressed') {
-    $script:dragging = $true
-    $script:dragStart = $e.GetPosition($win)
-    $win.CaptureMouse() | Out-Null
+function Test-IsInteractiveChild($elem) {
+  while ($elem) {
+    if ($elem -eq $BtnClose -or $elem -eq $IgLink -or $elem -eq $CpLink) { return $true }
+    if ($elem -eq $IgLabel -or $elem -eq $CpLabel) { return $true }
+    $elem = $elem.Parent
   }
+  return $false
 }
 
-# Wire drag on border via script block added in Loaded
-$win.Add_Loaded({
-  $border = $win.Content
-  $border.Add_MouseLeftButtonDown({
-    param($s, $e)
-    $script:dragging = $true
-    $script:dragStart = $e.GetPosition($win)
-    $win.CaptureMouse() | Out-Null
-  })
-  $border.Add_MouseMove({
-    if (-not $script:dragging) { return }
-    $p = $win.PointToScreen($_.GetPosition($win))
-    $win.Left = $p.X - $script:dragStart.X
-    $win.Top = $p.Y - $script:dragStart.Y
-  })
-  $border.Add_MouseLeftButtonUp({
-    $script:dragging = $false
-    $win.ReleaseMouseCapture() | Out-Null
-    Write-JsonFile $PosFile @{ left = $win.Left; top = $win.Top }
-  })
+$win.Add_PreviewMouseLeftButtonDown({
+  param($s, $e)
+  if (Test-IsInteractiveChild $_.OriginalSource) { return }
+  try {
+    $win.DragMove()
+  } catch {
+    # ignore micro-movements
+  }
+})
+
+$win.Add_MouseLeftButtonUp({
+  Write-JsonFile $PosFile @{ left = $win.Left; top = $win.Top }
 })
 
 $BtnClose.Add_Click({ $win.Close() })
+$IgLink.Add_Click({ Open-SystemUrl $SystemUrls['igsystem'] })
+$CpLink.Add_Click({ Open-SystemUrl $SystemUrls['content-pipeline'] })
 
 $script:lights = @{}
 
-function Set-Light($ellipse, $alert, $light) {
-  if ($light.red) {
-    $ellipse.Fill = '#FB7185'
-    $alert.Visibility = 'Visible'
+function Set-SystemRow($ellipse, $countBlock, $light) {
+  $dot = $ColorOk
+  if ($light.stale -or $light.falhas -gt 0) {
+    $dot = $ColorBad
+  } elseif ($light.atencoes -gt 0) {
+    $dot = $ColorWarn
+  }
+  $ellipse.Fill = $dot
+  $n = [int]$light.problemCount
+  if ($n -gt 0) {
+    $countBlock.Text = [string]$n
+    $countBlock.Visibility = 'Visible'
+    if ($light.falhas -gt 0) {
+      $countBlock.Foreground = '#B91C1C'
+    } else {
+      $countBlock.Foreground = '#B45309'
+    }
   } else {
-    $ellipse.Fill = '#34D399'
-    $alert.Visibility = 'Collapsed'
+    $countBlock.Text = ''
+    $countBlock.Visibility = 'Collapsed'
   }
 }
 
 function Apply-State($State) {
   $script:lights['igsystem'] = Get-SystemLight $State 'igsystem'
   $script:lights['content-pipeline'] = Get-SystemLight $State 'content-pipeline'
-  Set-Light $IgLight $IgAlert $script:lights['igsystem']
-  Set-Light $CpLight $CpAlert $script:lights['content-pipeline']
+  Set-SystemRow $IgLight $IgCount $script:lights['igsystem']
+  Set-SystemRow $CpLight $CpCount $script:lights['content-pipeline']
 
   $last = Read-NotifyMap
   $planned = Plan-Notifications $State $last
@@ -327,13 +376,13 @@ function Apply-State($State) {
   if ($toasts.Count -gt 0) { Write-JsonFile $NotifyFile $newMap }
 }
 
-$IgPanel.Add_MouseLeftButtonDown({
+$IgLabel.Add_MouseLeftButtonDown({
   param($s, $e)
   $e.Handled = $true
   $l = $script:lights['igsystem']
   if ($l) { Show-ProblemPopup $l.label $l.messages }
 })
-$CpPanel.Add_MouseLeftButtonDown({
+$CpLabel.Add_MouseLeftButtonDown({
   param($s, $e)
   $e.Handled = $true
   $l = $script:lights['content-pipeline']

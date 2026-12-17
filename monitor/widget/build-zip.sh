@@ -10,7 +10,7 @@ import zipfile
 
 root = Path(sys.argv[1])
 out = Path(sys.argv[2])
-names = ("HiveMonitor.ps1", "Abrir-Janelinha.cmd", "README.txt")
+names = ("HiveMonitor.ps1", "Abrir-Janelinha.vbs", "README.txt")
 
 
 def to_win(data: bytes) -> bytes:
@@ -34,5 +34,8 @@ with zipfile.ZipFile(zpath, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         info.external_attr = 0o644 << 16
         info.compress_type = zipfile.ZIP_DEFLATED
         zf.writestr(info, data)
+stale_cmd = out / "Abrir-Janelinha.cmd"
+if stale_cmd.is_file():
+    stale_cmd.unlink()
 print(f"Wrote {zpath} and loose files")
 PY

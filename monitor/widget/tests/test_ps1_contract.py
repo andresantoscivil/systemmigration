@@ -53,6 +53,15 @@ class Ps1ContractTests(unittest.TestCase):
         self.assertIn(b"\r\n", raw)
         self.assertNotIn(b"\n", raw.replace(b"\r\n", b""))
 
+    def test_zip_uses_vbs_launcher_not_cmd(self):
+        zpath = PUBLIC / "hive-janelinha.zip"
+        with zipfile.ZipFile(zpath) as zf:
+            names = set(zf.namelist())
+        self.assertIn("Abrir-Janelinha.vbs", names)
+        self.assertNotIn("Abrir-Janelinha.cmd", names)
+        vbs = (ROOT / "Abrir-Janelinha.vbs").read_text(encoding="utf-8")
+        self.assertIn("WindowStyle Hidden", vbs)
+
 
 if __name__ == "__main__":
     unittest.main()

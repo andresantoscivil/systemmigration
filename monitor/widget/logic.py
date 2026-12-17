@@ -9,6 +9,10 @@ STALE_MIN = 40
 REPEAT_MIN = 60
 SYSTEMS = ("igsystem", "content-pipeline")
 LABELS = {"igsystem": "IGSystem", "content-pipeline": "Pipeline"}
+SYSTEM_URLS = {
+    "igsystem": "https://instagram.hivemarketingspace.com",
+    "content-pipeline": "https://pipeline.hivemarketingspace.com",
+}
 STATE_URL = (
     "https://raw.githubusercontent.com/andresantoscivil/systemmigration/"
     "cursor/monitor-data-136a/monitor/data/state.json"
@@ -60,12 +64,21 @@ def node_has_problem(state: Mapping[str, Any], system: str) -> bool:
     return False
 
 
+def problem_count(state: Mapping[str, Any], system: str) -> tuple[int, int, int]:
+    """Returns (falhas, atencoes, total) — desconhecido is not counted."""
+    nodes = (state.get("nodes") or {}).get(system) or {}
+    falhas = sum(1 for n in nodes.values() if n.get("status") == "falha")
+    atencoes = sum(1 for n in nodes.values() if n.get("status") == "atencao")
+    return falhas, atencoes, falhas + atencoes
+
+
 def system_light(state: Mapping[str, Any], system: str, now: datetime) -> dict[str, Any]:
     updated = str(state.get("updatedAt") or "")
     stale = is_stale(updated, now)
     label = LABELS[system]
     incidents = open_incidents_for(state, system)
     problem_nodes = node_has_problem(state, system)
+    falhas, atencoes, total_problems = problem_count(state, system)
     red = stale or bool(incidents) or problem_nodes
 
     messages: list[str] = []
@@ -92,6 +105,10 @@ def system_light(state: Mapping[str, Any], system: str, now: datetime) -> dict[s
         "stale": stale,
         "messages": messages,
         "incidents": incidents,
+        "falhas": falhas,
+        "atencoes": atencoes,
+        "problemCount": total_problems,
+        "url": SYSTEM_URLS.get(system, ""),
     }
 
 

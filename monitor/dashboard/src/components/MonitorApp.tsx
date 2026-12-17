@@ -149,7 +149,7 @@ export function MonitorApp({ initial }: { initial: StatePayload }) {
           <a
             href="/janelinha/hive-janelinha.zip"
             download="hive-janelinha.zip"
-            title="Windows: extraia o zip, abra Abrir-Janelinha.cmd. Se o sistema bloquear, use Mais informações → Executar assim mesmo, ou Propriedades → Desbloquear no zip ou no .cmd."
+            title="Windows: extraia o zip e dê dois cliques em Abrir-Janelinha.vbs (sem janela do CMD). Se o sistema bloquear, use Mais informações → Executar assim mesmo, ou Propriedades → Desbloquear no zip ou no .vbs."
             className="flex items-center gap-1.5 rounded-xl border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-emerald-100 transition hover:bg-emerald-400/15"
           >
             <Download size={13} /> Baixar janelinha
