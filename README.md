@@ -37,4 +37,4 @@ flowchart LR
 
 ## Estado atual
 
-Documentação estruturada; **inventário do servidor pendente** até o worker self-hosted estar online e aprovado.
+Inventário read-only de **2026-12-17** no servidor Windows `WIN-JIFU2HT5O5J` (worker `servidor-empresa`). Comece por [docs/00-visao-geral.md](docs/00-visao-geral.md).
