@@ -61,6 +61,7 @@ export interface UiStrings {
   adminLoginSubmit: string;
   adminLoginWrong: string;
   adminLoginNotReady: string;
+  adminLoginRateLimited: string;
   adminLogout: string;
 }
 
@@ -127,6 +128,7 @@ const PT: UiStrings = {
   adminLoginSubmit: "Entrar",
   adminLoginWrong: "Senha incorreta.",
   adminLoginNotReady: "A senha de visitante ainda não está configurada no servidor.",
+  adminLoginRateLimited: "Muitas tentativas. Espere alguns minutos.",
   adminLogout: "Sair (visitante)",
 };
 
@@ -192,6 +194,7 @@ const EN: UiStrings = {
   adminLoginSubmit: "Enter",
   adminLoginWrong: "Wrong password.",
   adminLoginNotReady: "Guest password is not configured on the server yet.",
+  adminLoginRateLimited: "Too many attempts. Wait a few minutes.",
   adminLogout: "Sign out (guest)",
 };
 

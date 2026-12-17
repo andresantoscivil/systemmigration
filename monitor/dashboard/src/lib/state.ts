@@ -1,9 +1,10 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import seed from "@/data/seed-state.json";
+import { detailStateEncryptionKey } from "./app-secrets";
 import { adminPasswordConfigured, resolveViewAccess } from "./viewer-access";
 import { redactMonitorState, stripSensitiveFields } from "./redact";
-import { TEAM_STATE_PATH, decryptTeamState } from "./team-state-crypto";
+import { DETAIL_STATE_PATH, decryptTeamState } from "./team-state-crypto";
 import type { MonitorState, StatePayload } from "./types";
 
 const DEFAULT_REPO = "andresantoscivil/systemmigration";
@@ -17,9 +18,9 @@ function isMonitorState(value: unknown): value is MonitorState {
   return v.version === 1 && typeof v.updatedAt === "string" && Array.isArray(v.incidents) && typeof v.nodes === "object";
 }
 
-const fetchTeamState = unstable_cache(
+const fetchDetailState = unstable_cache(
   async (repo: string, ref: string, secret: string): Promise<MonitorState | null> => {
-    const url = `https://raw.githubusercontent.com/${repo}/${ref}/${TEAM_STATE_PATH}`;
+    const url = `https://raw.githubusercontent.com/${repo}/${ref}/${DETAIL_STATE_PATH}`;
     try {
       const res = await fetch(url, {
         headers: { "User-Agent": "hive-monitor" },
@@ -35,7 +36,7 @@ const fetchTeamState = unstable_cache(
       return null;
     }
   },
-  ["hive-monitor-team-state"],
+  ["hive-monitor-detail-state"],
   { revalidate: REVALIDATE_SEC },
 );
 
@@ -90,10 +91,10 @@ export async function loadState(request?: Request | Headers): Promise<StatePaylo
 
   if (live.state) {
     let merged = live.state;
-    const teamKey = process.env.MONITOR_STATE_ENCRYPTION_KEY?.trim();
-    if (fullDetail && teamKey) {
-      const team = await fetchTeamState(repo, ref, teamKey);
-      if (team) merged = team;
+    const detailKey = detailStateEncryptionKey();
+    if (fullDetail && detailKey) {
+      const detailed = await fetchDetailState(repo, ref, detailKey);
+      if (detailed) merged = detailed;
     }
     return {
       state: shapeForClient(merged, fullDetail),

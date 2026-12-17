@@ -1,5 +1,11 @@
 import { connection } from "next/server";
 import {
+  adminLoginAllowed,
+  clearAdminLoginFailures,
+  recordAdminLoginFailure,
+} from "@/lib/admin-auth-rate";
+import { adminGuestPassword } from "@/lib/app-secrets";
+import {
   ADMIN_COOKIE_NAME,
   adminCookieOptions,
   clearAdminCookieOptions,
@@ -9,9 +15,13 @@ import {
 
 export async function POST(request: Request) {
   await connection();
-  const expected = process.env.MONITOR_ADMIN_PASSWORD?.trim();
+  const expected = adminGuestPassword();
   if (!expected) {
     return Response.json({ ok: false, error: "not_configured" }, { status: 503 });
+  }
+
+  if (!adminLoginAllowed(request)) {
+    return Response.json({ ok: false, error: "rate_limited" }, { status: 429 });
   }
 
   let body: { password?: string };
@@ -27,9 +37,11 @@ export async function POST(request: Request) {
   }
 
   if (!safePasswordMatch(password, expected)) {
+    recordAdminLoginFailure(request);
     return Response.json({ ok: false, error: "wrong_password" }, { status: 401 });
   }
 
+  clearAdminLoginFailures(request);
   const token = mintAdminSessionToken(expected);
   return Response.json(
     { ok: true },

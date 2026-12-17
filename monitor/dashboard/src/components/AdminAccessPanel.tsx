@@ -30,6 +30,7 @@ export function AdminAccessPanel({ onUnlocked }: Props) {
       const data = (await res.json()) as { ok?: boolean; error?: string };
       if (!res.ok || !data.ok) {
         if (data.error === "not_configured") setError(ui.adminLoginNotReady);
+        else if (data.error === "rate_limited") setError(ui.adminLoginRateLimited);
         else setError(ui.adminLoginWrong);
         return;
       }

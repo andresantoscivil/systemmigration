@@ -1,6 +1,7 @@
 import "server-only";
 
 import { getIdentity } from "../../cursor/identity";
+import { adminGuestPassword } from "./app-secrets";
 import { readAdminCookieFromHeaders, verifyAdminSessionToken } from "./admin-session";
 import type { ViewAccess } from "./types";
 
@@ -23,7 +24,7 @@ export async function resolveViewAccess(headers: Headers): Promise<{
   if (viewerSeesFullDetailAsTeam(identity)) {
     return { fullDetail: true, access: "team" };
   }
-  const adminPassword = process.env.MONITOR_ADMIN_PASSWORD?.trim();
+  const adminPassword = adminGuestPassword();
   const cookie = readAdminCookieFromHeaders(headers);
   if (adminPassword && verifyAdminSessionToken(cookie, adminPassword)) {
     return { fullDetail: true, access: "admin" };
@@ -32,5 +33,5 @@ export async function resolveViewAccess(headers: Headers): Promise<{
 }
 
 export function adminPasswordConfigured(): boolean {
-  return Boolean(process.env.MONITOR_ADMIN_PASSWORD?.trim());
+  return Boolean(adminGuestPassword());
 }

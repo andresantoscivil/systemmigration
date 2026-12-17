@@ -14,6 +14,7 @@ except ImportError:  # pragma: no cover
     AESGCM = None  # type: ignore
 
 TEAM_STATE_FILENAME = "state-team.enc"
+DETAIL_STATE_FILENAME = "state-detail.enc"
 
 
 def _derive_key(secret: str) -> bytes:
