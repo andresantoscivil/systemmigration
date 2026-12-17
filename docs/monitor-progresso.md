@@ -8,4 +8,5 @@ Links operacionais: [monitor-clique.md](monitor-clique.md)
 | Tooltip `?` em portal | feito | `BalloonHelp.tsx` |
 | Barra esquerda recolhível | feito | `MonitorApp.tsx` |
 | Drawer direito recolhível | feito | `DetailDrawer.tsx` |
-| Publish spam-checker | feito | após push 71cabd5 |
+| Botão PT/EN no mapa | feito | `hive-monitor-locale`, tradução UI + varredura |
+| Publish spam-checker | pendente | após push i18n |
