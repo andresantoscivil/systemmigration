@@ -22,8 +22,8 @@ function advisorBase(): string {
 
 function authHeaders(): HeadersInit {
   const headers: Record<string, string> = { "content-type": "application/json" };
-  const bearer = process.env.MONITOR_ADVISOR_BEARER?.trim() || process.env.CURSOR_API_KEY?.trim();
-  if (bearer) headers.authorization = `Bearer ${bearer}`;
+  const alias = process.env.MONITOR_ADVISOR_BEARER?.trim();
+  if (alias) headers["X-Agent-Alias-Token"] = alias;
   return headers;
 }
 

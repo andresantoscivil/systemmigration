@@ -8,7 +8,8 @@ export async function GET(request: Request) {
   const payload = await loadState(request);
   return Response.json(payload, {
     headers: {
-      "Cache-Control": `public, max-age=${REVALIDATE_SEC}, stale-while-revalidate=120`,
+      "Cache-Control": "private, no-store",
+      Vary: "x-cursor-identity-v2, x-cursor-identity",
     },
   });
 }

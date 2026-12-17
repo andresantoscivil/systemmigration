@@ -42,8 +42,14 @@ const fetchLiveState = unstable_cache(
 );
 
 function viewerSeesFullDetail(identity: Awaited<ReturnType<typeof getIdentity>>): boolean {
-  if (!identity.verified || identity.simulated) return true;
-  return identity.appVisibility === "private" || identity.appVisibility === "team";
+  if (!identity.verified) return false;
+  if ("simulated" in identity && identity.simulated) return true;
+  if (identity.kind !== "person") return false;
+  if (identity.appVisibility === "private") return true;
+  if (identity.appVisibility === "team") {
+    return identity.teamRole === "member" || identity.teamRole === "admin";
+  }
+  return false;
 }
 
 function shapeForClient(state: MonitorState, fullDetail: boolean): MonitorState {
