@@ -28,20 +28,20 @@ class Handler(http.server.BaseHTTPRequestHandler):
         pass
 
 
-def make_ig_db(path, run_status="partial", run_error=None, failed=5, total=100, snapshots=12000):
+def make_ig_db(path, run_status="partial", run_error=None, failed=5, total=100, snapshots=12000, stats=None):
     db = sqlite3.connect(path)
     now_ms = int(time.time() * 1000)
     db.executescript(
         """
         CREATE TABLE runs (id INTEGER PRIMARY KEY, kind TEXT, status TEXT, started_at INT, finished_at INT,
-                           heartbeat_at INT, error TEXT);
+                           heartbeat_at INT, error TEXT, stats TEXT);
         CREATE TABLE run_items (id INTEGER PRIMARY KEY, run_id INT, status TEXT, error TEXT);
         CREATE TABLE reel_snapshots (id INTEGER PRIMARY KEY, stat_date TEXT);
         CREATE TABLE accounts (id INTEGER PRIMARY KEY, status TEXT, link_check TEXT);
         """
     )
-    db.execute("INSERT INTO runs VALUES (1, 'scheduled', ?, ?, ?, ?, ?)",
-               (run_status, now_ms - 3_600_000, now_ms - 600_000, now_ms - 600_000, run_error))
+    db.execute("INSERT INTO runs VALUES (1, 'scheduled', ?, ?, ?, ?, ?, ?)",
+               (run_status, now_ms - 3_600_000, now_ms - 600_000, now_ms - 600_000, run_error, stats))
     for i in range(total):
         st = "failed" if i < failed else "done"
         db.execute("INSERT INTO run_items (run_id, status, error) VALUES (1, ?, ?)",
@@ -168,6 +168,19 @@ class ScanTests(unittest.TestCase):
         self.assertEqual(result["nodes"]["content-pipeline"]["portal"]["s"], "ok")
         self.assertEqual(result["nodes"]["content-pipeline"]["pm"]["s"], "desconhecido")
         self.assertEqual(set(result["offsets"]), set(scan.LOGS))
+
+    def test_tikhub_origin_ignores_the_instagram_path(self):
+        self.assertEqual(scan.tikhub_origin("https://api.tikhub.io/api/v1/instagram"), "https://api.tikhub.io")
+        self.assertEqual(scan.tikhub_origin(None), "https://api.tikhub.io")
+
+    def test_invalid_grant_in_run_stats(self):
+        make_ig_db(os.path.join(self.root, "ig.db"), run_status="failed", run_error=None,
+                   stats='{"models":[{"error":"invalid_grant: account not found"}]}', total=0, failed=0)
+        result = scan.Scan(self.params()).run()
+        worker = next(i for i in result["issues"] if i["k"] == "igsystem:worker:run_failed")
+        self.assertEqual(worker["sev"], "atencao")
+        self.assertIn("Google", worker["m"])
+        self.assertEqual(result["nodes"]["igsystem"]["sheets"]["s"], "falha")
 
     def test_invalid_grant_marks_sheets_as_failing(self):
         make_ig_db(os.path.join(self.root, "ig.db"), run_status="failed",

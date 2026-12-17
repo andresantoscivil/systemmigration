@@ -16,6 +16,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from urllib.parse import urlsplit
 from datetime import datetime, timedelta, timezone
 
 BRT = timezone(timedelta(hours=-3))
@@ -139,7 +140,7 @@ class Scan:
                 "SELECT id, kind, status, started_at, finished_at, heartbeat_at, error FROM runs ORDER BY id DESC LIMIT 1"
             ).fetchone()
             sched = db.execute(
-                "SELECT id, status, started_at, finished_at, error FROM runs WHERE kind = 'scheduled' ORDER BY id DESC LIMIT 1"
+                "SELECT id, status, started_at, finished_at, error, stats FROM runs WHERE kind = 'scheduled' ORDER BY id DESC LIMIT 1"
             ).fetchone()
             worker_alive = self.has_proc("src/worker/index.ts")
             if not worker_alive:
@@ -155,17 +156,20 @@ class Scan:
                 self.node(IG, "worker", "ok", "Worker vivo e aguardando a próxima run.")
 
             if sched:
-                rid, status, started, finished, error = sched
+                rid, status, started, finished, error, stats = sched
                 age_h = minutes_since_ms(started, self.now) / 60
                 if age_h > 26:
                     self.issue(IG, "worker", "no_daily_run", "atencao", f"Nenhuma coleta agendada nas últimas {int(age_h)} h.")
                 if status == "failed":
                     err = error or ""
-                    if "invalid_grant" in err or "account not found" in err:
+                    google = "invalid_grant" in err or "invalid_grant" in (stats or "") or "account not found" in err
+                    if google:
                         self.issue(IG, "sheets", "invalid_grant", "falha",
                                    "A chave do Google foi recusada (invalid_grant): a coleta diária não consegue ler as planilhas.",
-                                   err[:160])
-                        self.issue(IG, "worker", "run_failed", "atencao", f"A run agendada #{rid} falhou e não coletou nada.", err[:160])
+                                   (err or "invalid_grant")[:160])
+                        self.issue(IG, "worker", "run_failed", "atencao",
+                                   f"A run agendada #{rid} falhou e não coletou nada: a chave do Google foi recusada.",
+                                   (err or "invalid_grant")[:160])
                     else:
                         self.issue(IG, "worker", "run_failed", "falha", f"A run agendada #{rid} falhou.", err[:160])
                 elif status in ("partial", "succeeded"):
@@ -231,7 +235,8 @@ class Scan:
     def ig_tikhub(self):
         env = read_env(self.paths["ig_env"])
         key = env.get("TIKHUB_KEY", "")
-        base = (env.get("TIKHUB_BASE_URL") or self.paths["tikhub_default_base"]).rstrip("/")
+        # TIKHUB_BASE_URL in the app already includes /api/v1/instagram, so keep only the host.
+        base = tikhub_origin(env.get("TIKHUB_BASE_URL") or self.paths["tikhub_default_base"])
         if not key:
             self.node(IG, "tikhub", "desconhecido", "Chave da TikHub não encontrada no .env.")
             return
@@ -316,14 +321,17 @@ class Scan:
                     code = ("washer", "other")
                 groups.setdefault(code, []).append(err)
             labels = {
-                ("washer", "gpu"): "batches falharam porque a GPU do washer não subiu ou o render falhou",
-                ("washer", "upload"): "batches falharam no envio do vídeo ao washer (timeout ou conexão)",
-                ("washer", "duration"): "batches foram recusados por vídeo acima de 30 s",
-                ("washer", "other"): "batches falharam no washer",
-                ("erp", "s3"): "batches falharam porque o vídeo original sumiu do ERP (404)",
+                ("washer", "gpu"): ("falhou porque a GPU do washer não subiu ou o render falhou", "falharam porque a GPU do washer não subiu ou o render falhou"),
+                ("washer", "upload"): ("falhou no envio do vídeo ao washer (timeout ou conexão)", "falharam no envio do vídeo ao washer (timeout ou conexão)"),
+                ("washer", "duration"): ("foi recusado por vídeo acima de 30 s", "foram recusados por vídeo acima de 30 s"),
+                ("washer", "other"): ("falhou no washer", "falharam no washer"),
+                ("erp", "s3"): ("falhou porque o vídeo original sumiu do ERP (404)", "falharam porque o vídeo original sumiu do ERP (404)"),
             }
             for (node_id, code), errs in groups.items():
-                self.issue(CP, node_id, f"batch_{code}", "atencao", f"{len(errs)} {labels[(node_id, code)]} nas últimas 24 h.", errs[0][:160])
+                n = len(errs)
+                verb = labels[(node_id, code)][0 if n == 1 else 1]
+                noun = "batch" if n == 1 else "batches"
+                self.issue(CP, node_id, f"batch_{code}", "atencao", f"{n} {noun} {verb} nas últimas 24 h.", errs[0][:160])
             if not groups:
                 self.node(CP, "washer", "ok", f"Nenhum batch falhou nas últimas 24 h ({partial} parciais).")
                 self.node(CP, "erp", "ok", "Nenhum vídeo original faltando nas últimas 24 h.")
@@ -346,8 +354,9 @@ class Scan:
             pend = db.execute("SELECT count(*), min(created), max(last_error) FROM pending_builds").fetchone()
             if pend[0] and pend[1] and (self.now - pend[1]) > 6 * 3600:
                 hours = int((self.now - pend[1]) / 3600)
+                noun = "shipment" if pend[0] == 1 else "shipments"
                 self.issue(CP, "ship", "pending_build", "atencao",
-                           f"{pend[0]} shipment(s) esperando estoque há {hours} h.", pend[2])
+                           f"{pend[0]} {noun} esperando estoque há {hours} h.", pend[2])
             else:
                 self.node(CP, "ship", "ok", f"{ready} shipments prontos para entrega.")
         finally:
@@ -571,6 +580,16 @@ def minutes_since_ms(ms, now):
     if not ms:
         return 10 ** 6
     return int((now - ms / 1000) / 60)
+
+
+def tikhub_origin(base):
+    """Account endpoints live on the host. The app's TIKHUB_BASE_URL includes /api/v1/instagram."""
+    if not base:
+        return "https://api.tikhub.io"
+    parts = urlsplit(base if "://" in base else "https://" + base)
+    if not parts.netloc:
+        return "https://api.tikhub.io"
+    return f"{parts.scheme}://{parts.netloc}"
 
 
 def mb(n):
