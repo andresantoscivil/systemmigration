@@ -32,9 +32,16 @@
 
 Abra [App Secrets](https://cursor.com/t/24891405/dashboard/apps/security/secrets) manualmente e crie as duas secrets **pessoais** com os nomes acima. Remova as duas antigas de **time** ligadas ao mapa, se ainda estiverem listadas no app.
 
-## Se você não achar o valor da `MONITOR_STATE_ENCRYPTION_KEY`
+## Se você não copia a `MONITOR_STATE_ENCRYPTION_KEY` (permissão)
 
-Escreva no chat: *“rota a chave de detalhe do monitor”*. O agente gera uma chave nova, recifra `state-detail.enc` no branch de dados e você **só** cola essa chave nova no formulário seguro (e no Cloud Agents) — não precisa da antiga.
+Secret de **time** criada por outra pessoa (ex.: Alias Media) **não mostra o valor** no [App Secrets](https://cursor.com/t/24891405/dashboard/apps/security/secrets) — não é bug do seu projeto nem do git.
+
+1. No formulário seguro, em **`MONITOR_DETAIL_ENCRYPTION_KEY`**, digite **uma senha aleatória curta** (64 caracteres; ex. `openssl rand -hex 32` no terminal do **seu** Mac — **não** cole o arquivo `.enc`).
+2. A **mesma** string no [Cloud Agents do environment](https://cursor.com/dashboard/cloud-agents/environments/e/a48b44c5-fa3d-11f1-88af-d6c969ff3bb3) como `MONITOR_DETAIL_ENCRYPTION_KEY`.
+3. **Remover** `MONITOR_ADMIN_PASSWORD` e `MONITOR_STATE_ENCRYPTION_KEY` do app e **Salvar**.
+4. No chat: *“chave detail salva”* — o agente recifra [`state-detail.enc`](https://github.com/andresantoscivil/systemmigration/blob/cursor/monitor-data-136a/monitor/data/state-detail.enc) com essa chave (não precisa da antiga).
+
+Alternativa: pedir a um admin da Alias Media para criar `MONITOR_DETAIL_ENCRYPTION_KEY` (time) com o mesmo valor interno de `MONITOR_STATE_ENCRYPTION_KEY`.
 
 ## Pedir ajuda ao agente
 
