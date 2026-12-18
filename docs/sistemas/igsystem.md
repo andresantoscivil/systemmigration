@@ -3,6 +3,7 @@
 Dashboard e automação **Instagram** (stack Hive): acompanha as contas de Instagram de cada modelo e mede o funil views → lander → cliques OnlyFans → assinantes/receita.
 
 > **Apresentação interativa (Canvas):** [IGsystem — apresentação da arquitetura](https://cursor.com/canvas/store-c0b8481b-37f7-4464-b6a8-613ffacf4dbf/60dac411-b32f-41d2-91a8-6d4b305e04f3)
+> **Mapa vivo:** os mesmos balões, atualizados a cada 30 min com o que está acontecendo. Ver [docs/monitor.md](../monitor.md).
 > Diagramas, fluxos, gráficos de falha e mapa de onde mexer. Este arquivo é o resumo em texto.
 
 ## Estado em 2026-12-17 (BRT)

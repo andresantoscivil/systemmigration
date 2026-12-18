@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "updatedAt": "1970-01-01T00:00:00-03:00",
+  "scans": [],
+  "nodes": {
+    "igsystem": {
+      "watchdog": { "status": "desconhecido", "msg": "Aguardando a primeira varredura.", "checkedAt": "1970-01-01T00:00:00-03:00" },
+      "cloudflare": { "status": "desconhecido", "msg": "Aguardando a primeira varredura.", "checkedAt": "1970-01-01T00:00:00-03:00" },
+      "worker": { "status": "desconhecido", "msg": "Aguardando a primeira varredura.", "checkedAt": "1970-01-01T00:00:00-03:00" },
+      "cloudflared": { "status": "desconhecido", "msg": "Aguardando a primeira varredura.", "checkedAt": "1970-01-01T00:00:00-03:00" },
+      "tikhub": { "status": "desconhecido", "msg": "Aguardando a primeira varredura.", "checkedAt": "1970-01-01T00:00:00-03:00" },
+      "mls": { "status": "desconhecido", "msg": "Aguardando a primeira varredura.", "checkedAt": "1970-01-01T00:00:00-03:00" },
+      "erp": { "status": "desconhecido", "msg": "Aguardando a primeira varredura.", "checkedAt": "1970-01-01T00:00:00-03:00" },
+      "sheets": { "status": "desconhecido", "msg": "Aguardando a primeira varredura.", "checkedAt": "1970-01-01T00:00:00-03:00" },
+      "web": { "status": "desconhecido", "msg": "Aguardando a primeira varredura.", "checkedAt": "1970-01-01T00:00:00-03:00" },
+      "db": { "status": "desconhecido", "msg": "Aguardando a primeira varredura.", "checkedAt": "1970-01-01T00:00:00-03:00" }
+    },
+    "content-pipeline": {
+      "watchdog": { "status": "desconhecido", "msg": "Aguardando a primeira varredura.", "checkedAt": "1970-01-01T00:00:00-03:00" },
+      "cf": { "status": "desconhecido", "msg": "Aguardando a primeira varredura.", "checkedAt": "1970-01-01T00:00:00-03:00" },
+      "tun": { "status": "desconhecido", "msg": "Aguardando a primeira varredura.", "checkedAt": "1970-01-01T00:00:00-03:00" },
+      "tunNew": { "status": "desconhecido", "msg": "Aguardando a primeira varredura.", "checkedAt": "1970-01-01T00:00:00-03:00" },
+      "portal": { "status": "desconhecido", "msg": "Aguardando a primeira varredura.", "checkedAt": "1970-01-01T00:00:00-03:00" },
+      "pm": { "status": "desconhecido", "msg": "Aguardando a primeira varredura.", "checkedAt": "1970-01-01T00:00:00-03:00" },
+      "auto": { "status": "desconhecido", "msg": "Aguardando a primeira varredura.", "checkedAt": "1970-01-01T00:00:00-03:00" },
+      "api": { "status": "desconhecido", "msg": "Aguardando a primeira varredura.", "checkedAt": "1970-01-01T00:00:00-03:00" },
+      "ship": { "status": "desconhecido", "msg": "Aguardando a primeira varredura.", "checkedAt": "1970-01-01T00:00:00-03:00" },
+      "farm": { "status": "desconhecido", "msg": "Aguardando a primeira varredura.", "checkedAt": "1970-01-01T00:00:00-03:00" },
+      "erp": { "status": "desconhecido", "msg": "Aguardando a primeira varredura.", "checkedAt": "1970-01-01T00:00:00-03:00" },
+      "washer": { "status": "desconhecido", "msg": "Aguardando a primeira varredura.", "checkedAt": "1970-01-01T00:00:00-03:00" },
+      "pdb": { "status": "desconhecido", "msg": "Aguardando a primeira varredura.", "checkedAt": "1970-01-01T00:00:00-03:00" },
+      "sdb": { "status": "desconhecido", "msg": "Aguardando a primeira varredura.", "checkedAt": "1970-01-01T00:00:00-03:00" },
+      "drive": { "status": "desconhecido", "msg": "Aguardando a primeira varredura.", "checkedAt": "1970-01-01T00:00:00-03:00" },
+      "fdb": { "status": "desconhecido", "msg": "Aguardando a primeira varredura.", "checkedAt": "1970-01-01T00:00:00-03:00" },
+      "farmext": { "status": "desconhecido", "msg": "Aguardando a primeira varredura.", "checkedAt": "1970-01-01T00:00:00-03:00" }
+    }
+  },
+  "incidents": [],
+  "offsets": {}
+}

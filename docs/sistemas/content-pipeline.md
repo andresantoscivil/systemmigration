@@ -3,6 +3,7 @@
 Linha de produção de conteúdo: vídeos originais do ERP Alias → cópias únicas no washer (GPU RunPod) → packs de 20 → shipments de 3 dias no Google Drive → telefones da phone farm (e distribuição X via API).
 
 > **Apresentação interativa (Canvas):** [Content Pipeline — apresentação da arquitetura](https://cursor.com/canvas/store-c0b8481b-37f7-4464-b6a8-613ffacf4dbf/6261c7ac-ee52-4184-9713-3ba9a9a6d5cd)
+> **Mapa vivo:** os mesmos balões, atualizados a cada 30 min com o que está acontecendo. Ver [docs/monitor.md](../monitor.md).
 > Diagramas, fluxos, gráficos de falha e mapa de onde mexer. Este arquivo é o resumo em texto.
 
 ## Estado em 2026-12-17 (BRT)
