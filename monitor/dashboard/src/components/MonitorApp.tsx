@@ -23,6 +23,7 @@ import type { Incident, ScanRecord, StatePayload, Status, SystemId } from "@/lib
 import { BalloonNode, type BalloonNodeType } from "./BalloonNode";
 import { AdminAccessPanel } from "./AdminAccessPanel";
 import { DetailDrawer } from "./DetailDrawer";
+import { ScanNotificationsPanel } from "./ScanNotificationsPanel";
 
 const nodeTypes = { balloon: BalloonNode };
 const STALE_MIN = 40;
@@ -250,6 +251,14 @@ export function MonitorApp({ initial }: { initial: StatePayload }) {
                   <p className="mt-2 line-clamp-2 text-[11px] text-slate-500">{lastScanSummary}</p>
                 ) : null}
                 <ScanStrip scans={state.scans} system={system} locale={locale} ui={ui} />
+                <ScanNotificationsPanel
+                  scans={state.scans}
+                  incidents={state.incidents}
+                  now={now}
+                  locale={locale}
+                  restricted={!!payload.restricted}
+                  ui={ui}
+                />
               </div>
               <IncidentList incidents={openIncidents} now={now} onPick={selectNode} maps={maps} locale={locale} ui={ui} />
             </>
@@ -293,6 +302,17 @@ export function MonitorApp({ initial }: { initial: StatePayload }) {
               onSelect={(id) => setSelected(id)}
             />
           </ReactFlowProvider>
+
+          <div className="absolute bottom-20 right-4 z-10 hidden max-h-[32vh] w-[min(340px,calc(100%-2rem))] overflow-y-auto rounded-2xl border border-white/10 bg-slate-950/85 p-3 shadow-2xl backdrop-blur-xl sm:block lg:hidden">
+            <ScanNotificationsPanel
+              scans={state.scans}
+              incidents={state.incidents}
+              now={now}
+              locale={locale}
+              restricted={!!payload.restricted}
+              ui={ui}
+            />
+          </div>
 
           <MobileFeed incidents={openIncidents} now={now} onPick={selectNode} maps={maps} locale={locale} ui={ui} />
 
