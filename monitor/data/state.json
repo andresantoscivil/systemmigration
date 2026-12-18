@@ -1387,8 +1387,8 @@
     "content-pipeline:api": "ok",
     "content-pipeline:ship": "atencao",
     "content-pipeline:farm": "ok",
-    "content-pipeline:erp": "atencao",
-    "content-pipeline:washer": "atencao",
+    "content-pipeline:erp": "ok",
+    "content-pipeline:washer": "ok",
     "content-pipeline:pdb": "ok",
     "content-pipeline:sdb": "ok",
     "content-pipeline:drive": "ok",
@@ -1432,7 +1432,7 @@
    "erp": {
     "status": "ok",
     "msg": "Sem erros registrados.",
-    "checkedAt": "2026-12-18T12:01:53-03:00"
+    "checkedAt": "2026-12-17T20:30:58-03:00"
    },
    "sheets": {
     "status": "falha",
@@ -1488,7 +1488,7 @@
    },
    "api": {
     "status": "ok",
-    "msg": "34 batches nas últimas 24 h.",
+    "msg": "7 batches nas últimas 24 h.",
     "checkedAt": "2026-12-18T12:01:53-03:00"
    },
    "ship": {
@@ -1502,18 +1502,18 @@
     "checkedAt": "2026-12-18T12:01:53-03:00"
    },
    "erp": {
-    "status": "atencao",
-    "msg": "Há um alerta neste componente; abra com login da equipe ou use a janelinha no Windows.",
+    "status": "ok",
+    "msg": "Nenhum vídeo original faltando nas últimas 24 h.",
     "checkedAt": "2026-12-18T12:01:53-03:00"
    },
    "washer": {
-    "status": "atencao",
-    "msg": "Há um alerta neste componente; abra com login da equipe ou use a janelinha no Windows.",
+    "status": "ok",
+    "msg": "Nenhum batch falhou nas últimas 24 h (0 parciais).",
     "checkedAt": "2026-12-18T12:01:53-03:00"
    },
    "pdb": {
     "status": "ok",
-    "msg": "Banco legível (207 MB).",
+    "msg": "Banco legível (208 MB).",
     "checkedAt": "2026-12-18T12:01:53-03:00"
    },
    "sdb": {
