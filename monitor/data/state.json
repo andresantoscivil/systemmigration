@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-18T06:00:49-03:00",
+ "updatedAt": "2026-12-18T06:30:39-03:00",
  "scans": [
   {
    "at": "2026-12-17T17:30:00-03:00",
@@ -987,6 +987,40 @@
     "content-pipeline:fdb": "ok",
     "content-pipeline:farmext": "ok"
    }
+  },
+  {
+   "at": "2026-12-18T06:30:39-03:00",
+   "durationSec": 8.0,
+   "summary": "Há alertas abertos (detalhe restrito).",
+   "statuses": {
+    "igsystem:watchdog": "ok",
+    "igsystem:cloudflare": "ok",
+    "igsystem:worker": "atencao",
+    "igsystem:cloudflared": "ok",
+    "igsystem:tikhub": "ok",
+    "igsystem:mls": "atencao",
+    "igsystem:erp": "ok",
+    "igsystem:sheets": "falha",
+    "igsystem:web": "ok",
+    "igsystem:db": "ok",
+    "content-pipeline:watchdog": "ok",
+    "content-pipeline:cf": "ok",
+    "content-pipeline:tun": "ok",
+    "content-pipeline:tunNew": "desconhecido",
+    "content-pipeline:portal": "ok",
+    "content-pipeline:pm": "desconhecido",
+    "content-pipeline:auto": "desconhecido",
+    "content-pipeline:api": "ok",
+    "content-pipeline:ship": "atencao",
+    "content-pipeline:farm": "ok",
+    "content-pipeline:erp": "atencao",
+    "content-pipeline:washer": "atencao",
+    "content-pipeline:pdb": "ok",
+    "content-pipeline:sdb": "ok",
+    "content-pipeline:drive": "ok",
+    "content-pipeline:fdb": "ok",
+    "content-pipeline:farmext": "ok"
+   }
   }
  ],
  "nodes": {
@@ -994,32 +1028,32 @@
    "watchdog": {
     "status": "ok",
     "msg": "Watchdog rodando.",
-    "checkedAt": "2026-12-18T06:00:49-03:00"
+    "checkedAt": "2026-12-18T06:30:39-03:00"
    },
    "cloudflare": {
     "status": "ok",
     "msg": "O endereço público respondeu normalmente.",
-    "checkedAt": "2026-12-18T06:00:49-03:00"
+    "checkedAt": "2026-12-18T06:30:39-03:00"
    },
    "worker": {
     "status": "atencao",
     "msg": "Há um alerta neste componente; abra com login da equipe ou use a janelinha no Windows.",
-    "checkedAt": "2026-12-18T06:00:49-03:00"
+    "checkedAt": "2026-12-18T06:30:39-03:00"
    },
    "cloudflared": {
     "status": "ok",
     "msg": "Túnel conectado (4 conexões).",
-    "checkedAt": "2026-12-18T06:00:49-03:00"
+    "checkedAt": "2026-12-18T06:30:39-03:00"
    },
    "tikhub": {
     "status": "ok",
-    "msg": "Conta TikHub ativa, US$ 1.313,50.",
-    "checkedAt": "2026-12-18T05:30:42-03:00"
+    "msg": "Conta TikHub ativa, US$ 1.313,43.",
+    "checkedAt": "2026-12-18T06:30:39-03:00"
    },
    "mls": {
     "status": "atencao",
     "msg": "Há um alerta neste componente; abra com login da equipe ou use a janelinha no Windows.",
-    "checkedAt": "2026-12-18T06:00:49-03:00"
+    "checkedAt": "2026-12-18T06:30:39-03:00"
    },
    "erp": {
     "status": "ok",
@@ -1027,71 +1061,71 @@
     "checkedAt": "2026-12-17T20:30:58-03:00"
    },
    "sheets": {
-    "status": "desconhecido",
-    "msg": "Sem leitura recente.",
-    "checkedAt": "2026-12-18T06:00:49-03:00"
+    "status": "falha",
+    "msg": "Há um alerta neste componente; abra com login da equipe ou use a janelinha no Windows.",
+    "checkedAt": "2026-12-18T06:30:39-03:00"
    },
    "web": {
     "status": "ok",
     "msg": "Site respondendo em 127.0.0.1:3200.",
-    "checkedAt": "2026-12-18T06:00:49-03:00"
+    "checkedAt": "2026-12-18T06:30:39-03:00"
    },
    "db": {
     "status": "ok",
     "msg": "Banco legível, 656 MB (WAL 4 MB).",
-    "checkedAt": "2026-12-18T06:00:49-03:00"
+    "checkedAt": "2026-12-18T06:30:39-03:00"
    }
   },
   "content-pipeline": {
    "watchdog": {
     "status": "ok",
     "msg": "Watchdog rodando.",
-    "checkedAt": "2026-12-18T06:00:49-03:00"
+    "checkedAt": "2026-12-18T06:30:39-03:00"
    },
    "cf": {
     "status": "ok",
     "msg": "O endereço público respondeu normalmente.",
-    "checkedAt": "2026-12-18T06:00:49-03:00"
+    "checkedAt": "2026-12-18T06:30:39-03:00"
    },
    "tun": {
     "status": "ok",
     "msg": "Túnel legado conectado (4 conexões).",
-    "checkedAt": "2026-12-18T06:00:49-03:00"
+    "checkedAt": "2026-12-18T06:30:39-03:00"
    },
    "tunNew": {
     "status": "desconhecido",
     "msg": "Sem leitura recente.",
-    "checkedAt": "2026-12-18T06:00:49-03:00"
+    "checkedAt": "2026-12-18T06:30:39-03:00"
    },
    "portal": {
     "status": "ok",
     "msg": "Portal respondendo.",
-    "checkedAt": "2026-12-18T06:00:49-03:00"
+    "checkedAt": "2026-12-18T06:30:39-03:00"
    },
    "pm": {
     "status": "desconhecido",
     "msg": "Sem leitura recente.",
-    "checkedAt": "2026-12-18T06:00:49-03:00"
+    "checkedAt": "2026-12-18T06:30:39-03:00"
    },
    "auto": {
     "status": "desconhecido",
     "msg": "Sem leitura recente.",
-    "checkedAt": "2026-12-18T06:00:49-03:00"
+    "checkedAt": "2026-12-18T06:30:39-03:00"
    },
    "api": {
     "status": "ok",
     "msg": "34 batches nas últimas 24 h.",
-    "checkedAt": "2026-12-18T06:00:49-03:00"
+    "checkedAt": "2026-12-18T06:30:39-03:00"
    },
    "ship": {
     "status": "atencao",
     "msg": "Há um alerta neste componente; abra com login da equipe ou use a janelinha no Windows.",
-    "checkedAt": "2026-12-18T06:00:49-03:00"
+    "checkedAt": "2026-12-18T06:30:39-03:00"
    },
    "farm": {
     "status": "ok",
     "msg": "Farm Bridge respondendo.",
-    "checkedAt": "2026-12-18T06:00:49-03:00"
+    "checkedAt": "2026-12-18T06:30:39-03:00"
    },
    "erp": {
     "status": "atencao",
@@ -1101,32 +1135,32 @@
    "washer": {
     "status": "atencao",
     "msg": "Há um alerta neste componente; abra com login da equipe ou use a janelinha no Windows.",
-    "checkedAt": "2026-12-18T06:00:49-03:00"
+    "checkedAt": "2026-12-18T06:30:39-03:00"
    },
    "pdb": {
     "status": "ok",
     "msg": "Banco legível (207 MB).",
-    "checkedAt": "2026-12-18T06:00:49-03:00"
+    "checkedAt": "2026-12-18T06:30:39-03:00"
    },
    "sdb": {
     "status": "ok",
     "msg": "Banco legível (64 MB).",
-    "checkedAt": "2026-12-18T06:00:49-03:00"
+    "checkedAt": "2026-12-18T06:30:39-03:00"
    },
    "drive": {
     "status": "ok",
     "msg": "Uploads para o Drive sem erro nas últimas 24 h.",
-    "checkedAt": "2026-12-18T06:00:49-03:00"
+    "checkedAt": "2026-12-18T06:30:39-03:00"
    },
    "fdb": {
     "status": "ok",
     "msg": "Banco legível (6 MB).",
-    "checkedAt": "2026-12-18T06:00:49-03:00"
+    "checkedAt": "2026-12-18T06:30:39-03:00"
    },
    "farmext": {
     "status": "ok",
     "msg": "37 telefones postaram nas últimas 24 h.",
-    "checkedAt": "2026-12-18T06:00:49-03:00"
+    "checkedAt": "2026-12-18T06:30:39-03:00"
    }
   }
  },
