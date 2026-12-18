@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 
 from monitor.widget.logic import (
     REPEAT_MIN,
+    compress_system_messages,
     lights_for_state,
     notification_plan,
     popup_text,
@@ -117,6 +118,29 @@ class WidgetLogicTests(unittest.TestCase):
         state = sample_state(incidents=[])
         _, updated = notification_plan(state, {"ig:sheets:grant": now.isoformat()}, now)
         self.assertNotIn("ig:sheets:grant", updated)
+
+    def test_compress_redacted_popup_messages(self):
+        generic = "Há um alerta neste componente; abra com login da equipe ou use a janelinha no Windows."
+        out = compress_system_messages([generic, generic, generic], 3)
+        self.assertEqual(len(out), 1)
+        self.assertIn("3 componentes", out[0])
+
+    def test_system_light_collapses_generic_ig_messages(self):
+        now = datetime.now(BRT)
+        generic = "Há um alerta neste componente; abra com login da equipe ou use a janelinha no Windows."
+        state = sample_state(
+            nodes={
+                "igsystem": {
+                    "worker": {"status": "atencao", "msg": generic},
+                    "mls": {"status": "atencao", "msg": generic},
+                    "sheets": {"status": "falha", "msg": generic},
+                },
+                "content-pipeline": {"api": {"status": "ok", "msg": "Ok."}},
+            }
+        )
+        light = system_light(state, "igsystem", now)
+        self.assertEqual(len(light["messages"]), 1)
+        self.assertIn("3 componentes", light["messages"][0])
 
 
 if __name__ == "__main__":

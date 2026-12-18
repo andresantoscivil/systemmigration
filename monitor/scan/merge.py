@@ -12,6 +12,7 @@ import json
 import os
 import sys
 
+from node_help_export import write_node_help_detail
 from public_export import to_public_state
 from team_crypto import (
     DETAIL_STATE_FILENAME,
@@ -197,6 +198,8 @@ def main():
 
     merged = merge(state, scan)
     write_public_and_team(merged, args.state, team_secret, detail_secret)
+    if write_node_help_detail(args.state, detail_secret):
+        print("node-help-detail.enc updated")
     print(merged["scans"][-1]["summary"])
 
 

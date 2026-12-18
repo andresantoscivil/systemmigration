@@ -19,10 +19,12 @@ import type { MonitorLocale } from "@/lib/locale-types";
 import { STATUS_COLOR, duration, formatBRT, minutesSince, relative, sortIncidents, worst } from "@/lib/format";
 import { translatePayloadError, translateScanText } from "@/lib/translate-scan";
 import { usePersistedFlag } from "@/lib/use-persisted-flag";
+import { incidentHourlyLabel, nodeDisplay, systemProblemCounts } from "@/lib/display-problems";
 import type { Incident, ScanRecord, StatePayload, Status, SystemId } from "@/lib/types";
 import { BalloonNode, type BalloonNodeType } from "./BalloonNode";
 import { AdminAccessPanel } from "./AdminAccessPanel";
 import { DetailDrawer } from "./DetailDrawer";
+import { ScanNotificationsPanel } from "./ScanNotificationsPanel";
 
 const nodeTypes = { balloon: BalloonNode };
 const STALE_MIN = 40;
@@ -69,20 +71,16 @@ export function MonitorApp({ initial }: { initial: StatePayload }) {
   const staleMin = minutesSince(state.updatedAt, now);
   const stale = payload.source === "github" && staleMin > STALE_MIN;
 
+  const fullDetail = !payload.restricted;
   const openIncidents = useMemo(() => state.incidents.filter((i) => i.open), [state.incidents]);
 
   const systemStatus = useMemo(() => {
     const out = {} as Record<SystemId, { status: Status; falhas: number; atencoes: number }>;
     for (const id of SYSTEM_ORDER) {
-      const states = Object.values(state.nodes[id] ?? {}).map((n) => n.status);
-      out[id] = {
-        status: worst(states),
-        falhas: states.filter((s) => s === "falha").length,
-        atencoes: states.filter((s) => s === "atencao").length,
-      };
+      out[id] = systemProblemCounts(state.nodes[id], openIncidents, id, fullDetail);
     }
     return out;
-  }, [state.nodes]);
+  }, [state.nodes, openIncidents, fullDetail]);
 
   const lastScanStatus = new Set(Object.values(lastScan?.statuses ?? {}));
   const totalFalhas = SYSTEM_ORDER.reduce((n, id) => n + systemStatus[id].falhas, 0);
@@ -250,6 +248,14 @@ export function MonitorApp({ initial }: { initial: StatePayload }) {
                   <p className="mt-2 line-clamp-2 text-[11px] text-slate-500">{lastScanSummary}</p>
                 ) : null}
                 <ScanStrip scans={state.scans} system={system} locale={locale} ui={ui} />
+                <ScanNotificationsPanel
+                  scans={state.scans}
+                  incidents={state.incidents}
+                  now={now}
+                  locale={locale}
+                  restricted={!!payload.restricted}
+                  ui={ui}
+                />
               </div>
               <IncidentList incidents={openIncidents} now={now} onPick={selectNode} maps={maps} locale={locale} ui={ui} />
             </>
@@ -293,6 +299,17 @@ export function MonitorApp({ initial }: { initial: StatePayload }) {
               onSelect={(id) => setSelected(id)}
             />
           </ReactFlowProvider>
+
+          <div className="absolute bottom-20 right-4 z-10 hidden max-h-[32vh] w-[min(340px,calc(100%-2rem))] overflow-y-auto rounded-2xl border border-white/10 bg-slate-950/85 p-3 shadow-2xl backdrop-blur-xl sm:block lg:hidden">
+            <ScanNotificationsPanel
+              scans={state.scans}
+              incidents={state.incidents}
+              now={now}
+              locale={locale}
+              restricted={!!payload.restricted}
+              ui={ui}
+            />
+          </div>
 
           <MobileFeed incidents={openIncidents} now={now} onPick={selectNode} maps={maps} locale={locale} ui={ui} />
 
@@ -345,12 +362,21 @@ function SystemFlow({
 }) {
   const nodeStates = useMemo(() => payload.state.nodes[system] ?? {}, [payload.state.nodes, system]);
   const lastScanAt = payload.state.scans[payload.state.scans.length - 1]?.at;
+  const fullDetail = !payload.restricted;
+  const openIncidents = useMemo(
+    () => payload.state.incidents.filter((i) => i.open),
+    [payload.state.incidents],
+  );
 
   const nodes: BalloonNodeType[] = useMemo(
     () =>
       map.nodes.map((n) => {
-        const st = n.kind === "actor" ? null : (nodeStates[n.id]?.status ?? "desconhecido");
-        const incidents = payload.state.incidents.filter((i) => i.open && i.system === system && i.node === n.id);
+        const incidents = openIncidents.filter((i) => i.system === system && i.node === n.id);
+        const display =
+          n.kind === "actor"
+            ? null
+            : nodeDisplay(nodeStates[n.id], openIncidents, system, n.id, fullDetail);
+        const st = display?.status ?? null;
         const fresh = incidents.some((i) => i.firstSeen === lastScanAt || minutesSince(i.firstSeen, now) < 35);
         return {
           id: n.id,
@@ -363,23 +389,24 @@ function SystemFlow({
             status: st,
             nodeState: nodeStates[n.id],
             showHelp: true,
-            teamDetail: !payload.restricted,
+            teamDetail: fullDetail,
             locale,
             openCount: incidents.length,
             fresh,
+            hourlyOnly: display?.hourlyOnly ?? false,
             dimmed: onlyProblems && (st === null || st === "ok" || st === "desconhecido"),
           },
         };
       }),
-    [map, nodeStates, payload.restricted, payload.state.incidents, system, selected, onlyProblems, lastScanAt, now, locale],
+    [map, nodeStates, fullDetail, openIncidents, system, selected, onlyProblems, lastScanAt, now, locale],
   );
 
   const edges: Edge[] = useMemo(
     () =>
       map.edges.map((e) => {
-        const target = nodeStates[e.to]?.status;
+        const target = nodeDisplay(nodeStates[e.to], openIncidents, system, e.to, fullDetail).status;
         const hot = target === "falha" || target === "atencao";
-        const color = hot ? STATUS_COLOR[target!] : "#475569";
+        const color = hot ? STATUS_COLOR[target] : "#475569";
         return {
           id: `${e.from}-${e.to}`,
           source: e.from,
@@ -394,7 +421,7 @@ function SystemFlow({
           markerEnd: { type: MarkerType.ArrowClosed, color, width: 16, height: 16 },
         };
       }),
-    [map, nodeStates, onlyProblems],
+    [map, nodeStates, openIncidents, system, fullDetail, onlyProblems],
   );
 
   return (
@@ -458,6 +485,11 @@ function IncidentRows({
               <span className="line-clamp-2 text-[13px] leading-snug text-slate-200">
                 {translateScanText(inc.summary, locale)}
               </span>
+              {inc.hourly ? (
+                <span className="mt-1 block text-[10px] text-sky-400/90">
+                  {incidentHourlyLabel(inc.lastSeen, locale)}
+                </span>
+              ) : null}
             </span>
           </button>
         </li>

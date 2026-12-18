@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:i18n": "npx --yes tsx scripts/verify-scan-i18n.mjs"
+    "test:i18n": "npx --yes tsx scripts/verify-scan-i18n.mjs",
+    "test:display-problems": "npx --yes tsx src/lib/display-problems.test.ts"
   },
   "dependencies": {
     "@xyflow/react": "^13.1.0",

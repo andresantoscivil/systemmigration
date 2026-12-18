@@ -19,13 +19,14 @@ export type BalloonData = {
   locale: MonitorLocale;
   openCount: number;
   fresh: boolean;
+  hourlyOnly?: boolean;
   dimmed: boolean;
 };
 
 export type BalloonNodeType = Node<BalloonData, "balloon">;
 
 function BalloonNodeImpl({ data, selected }: NodeProps<BalloonNodeType>) {
-  const { system, node, status, nodeState, showHelp, teamDetail, locale, openCount, fresh, dimmed } = data;
+  const { system, node, status, nodeState, showHelp, teamDetail, locale, openCount, fresh, hourlyOnly, dimmed } = data;
   const Icon = ICONS[node.icon];
   const color = status ? STATUS_COLOR[status] : "#64748b";
   const isActor = node.kind === "actor";
@@ -69,7 +70,15 @@ function BalloonNodeImpl({ data, selected }: NodeProps<BalloonNodeType>) {
         </div>
         <div className="min-w-0 flex-1">
           <div className={`truncate text-[13px] font-semibold ${isMuted ? "text-slate-400" : "text-slate-100"}`}>{node.label}</div>
-          <div className="truncate text-[11px] text-slate-400">{node.sub}</div>
+          <div className="truncate text-[11px] text-slate-400">
+            {hourlyOnly
+              ? teamDetail
+                ? locale === "en"
+                  ? "Hourly check"
+                  : "Teste horário"
+                : node.sub
+              : node.sub}
+          </div>
         </div>
         {openCount > 0 ? (
           <span

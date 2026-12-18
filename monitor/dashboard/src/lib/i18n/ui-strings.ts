@@ -63,6 +63,9 @@ export interface UiStrings {
   adminLoginNotReady: string;
   adminLoginRateLimited: string;
   adminLogout: string;
+  notificationsSection: string;
+  notificationsNightTitle: string;
+  notificationsRecent: string;
 }
 
 const PT: UiStrings = {
@@ -130,6 +133,9 @@ const PT: UiStrings = {
   adminLoginNotReady: "A senha de visitante ainda não está configurada no servidor.",
   adminLoginRateLimited: "Muitas tentativas. Espere alguns minutos.",
   adminLogout: "Sair (visitante)",
+  notificationsSection: "Notificações",
+  notificationsNightTitle: "Como foi a noite",
+  notificationsRecent: "Varreduras recentes",
 };
 
 const EN: UiStrings = {
@@ -196,6 +202,9 @@ const EN: UiStrings = {
   adminLoginNotReady: "Guest password is not configured on the server yet.",
   adminLoginRateLimited: "Too many attempts. Wait a few minutes.",
   adminLogout: "Sign out (guest)",
+  notificationsSection: "Notifications",
+  notificationsNightTitle: "How was the night",
+  notificationsRecent: "Recent scans",
 };
 
 export function uiStrings(locale: MonitorLocale): UiStrings {
