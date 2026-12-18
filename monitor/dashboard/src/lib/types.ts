@@ -11,9 +11,12 @@ export interface NodeState {
 
 export interface Incident {
   id: string;
+  key?: string;
   system: SystemId;
   node: string;
   severity: "falha" | "atencao";
+  /** Present when the issue is only re-checked on hourly scans. */
+  hourly?: boolean;
   firstSeen: string;
   lastSeen: string;
   count: number;

@@ -60,6 +60,30 @@ def node_has_problem(state: Mapping[str, Any], system: str) -> bool:
     return False
 
 
+def count_problem_nodes(state: Mapping[str, Any], system: str) -> int:
+    nodes = (state.get("nodes") or {}).get(system) or {}
+    return sum(1 for node in nodes.values() if node.get("status") in PROBLEM_STATUS)
+
+
+def compress_system_messages(messages: list[str], problem_node_count: int) -> list[str]:
+    if not messages:
+        return messages
+    trimmed = [str(m).strip() for m in messages if str(m).strip()]
+    generic_prefixes = ("Há um alerta neste componente", "There is an alert on this component")
+    if problem_node_count > 0 and trimmed and all(any(t.startswith(p) for p in generic_prefixes) for t in trimmed):
+        if problem_node_count == 1:
+            return ["1 componente em alerta (detalhe no mapa com senha de visitante)."]
+        return [f"{problem_node_count} componentes em alerta (detalhe no mapa com senha de visitante)."]
+    seen: set[str] = set()
+    out: list[str] = []
+    for t in trimmed:
+        if t in seen:
+            continue
+        seen.add(t)
+        out.append(t)
+    return out
+
+
 def system_light(state: Mapping[str, Any], system: str, now: datetime) -> dict[str, Any]:
     updated = str(state.get("updatedAt") or "")
     stale = is_stale(updated, now)
@@ -84,6 +108,9 @@ def system_light(state: Mapping[str, Any], system: str, now: datetime) -> dict[s
                     messages.append(msg)
     if not messages and red:
         messages.append("Há um problema aberto neste sistema.")
+
+    problem_nodes = count_problem_nodes(state, system)
+    messages = compress_system_messages(messages, problem_nodes)
 
     return {
         "system": system,

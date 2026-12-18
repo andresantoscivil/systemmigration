@@ -93,6 +93,7 @@ function Test-NodeProblems($State, [string]$System) {
 function Get-SystemLight($State, [string]$System) {
   $stale = Test-Stale $State
   $incidents = @(Get-OpenIncidents $State $System)
+  $nodes = Get-SystemNodes $State $System
   $nodeProb = Test-NodeProblems $State $System
   $red = $stale -or ($incidents.Count -gt 0) -or $nodeProb
   $messages = New-Object System.Collections.Generic.List[string]
@@ -101,7 +102,6 @@ function Get-SystemLight($State, [string]$System) {
     if ($inc.summary) { $messages.Add([string]$inc.summary) | Out-Null }
   }
   if ($red -and $messages.Count -eq 0 -and $nodeProb) {
-    $nodes = Get-SystemNodes $State $System
     foreach ($p in $nodes.PSObject.Properties) {
       $v = $p.Value
       $st = [string]$v.status
@@ -111,11 +111,34 @@ function Get-SystemLight($State, [string]$System) {
     }
   }
   if ($red -and $messages.Count -eq 0) { $messages.Add('Há um problema aberto neste sistema.') | Out-Null }
+  $problemCount = 0
+  if ($nodeProb -and $nodes) {
+    foreach ($p in $nodes.PSObject.Properties) {
+      $st = [string]$p.Value.status
+      if ($st -eq 'falha' -or $st -eq 'atencao') { $problemCount++ }
+    }
+  }
+  $msgArr = $messages.ToArray()
+  if ($problemCount -gt 0 -and $msgArr.Count -gt 0) {
+    $allGeneric = $true
+    foreach ($m in $msgArr) {
+      if ($m -notlike 'Há um alerta neste componente*') { $allGeneric = $false }
+    }
+    if ($allGeneric) {
+      if ($problemCount -eq 1) {
+        $msgArr = @('1 componente em alerta (detalhe no mapa com senha de visitante).')
+      } else {
+        $msgArr = @("$problemCount componentes em alerta (detalhe no mapa com senha de visitante).")
+      }
+    } else {
+      $msgArr = $msgArr | Select-Object -Unique
+    }
+  }
   return @{
     label = $Labels[$System]
     red = $red
     stale = $stale
-    messages = $messages.ToArray()
+    messages = $msgArr
   }
 }
 
