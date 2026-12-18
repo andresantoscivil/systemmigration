@@ -82,6 +82,14 @@ class Ps1ContractTests(unittest.TestCase):
         self.assertIn("SetCurrentProcessExplicitAppUserModelID", text)
         self.assertNotIn("DropShadowEffect Color=\"White\"", text)
 
+    def test_ps1_hover_summary_popup_no_messagebox(self):
+        text = PS1.read_text(encoding="utf-8")
+        self.assertIn("SummaryPopup", text)
+        self.assertIn("Show-RowSummary", text)
+        self.assertIn("Add_MouseEnter", text)
+        self.assertNotIn("Show-ProblemPopup", text)
+        self.assertNotIn("MessageBox]::Show($text, $Title", text)
+
 
 if __name__ == "__main__":
     unittest.main()

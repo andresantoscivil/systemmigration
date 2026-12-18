@@ -5,6 +5,8 @@ from monitor.widget.logic import (
     REPEAT_MIN,
     SYSTEM_URLS,
     compress_system_messages,
+    hover_status_line,
+    hover_summary,
     lights_for_state,
     notification_plan,
     popup_text,
@@ -31,6 +33,30 @@ def sample_state(**overrides):
 
 
 class WidgetLogicTests(unittest.TestCase):
+    def test_hover_summary_ok(self):
+        now = datetime.now(BRT)
+        lights = lights_for_state(sample_state(), now)
+        summary = hover_summary(lights["igsystem"])
+        self.assertEqual(summary["title"], "IGSystem")
+        self.assertEqual(summary["status"], "Tudo normal")
+        self.assertEqual(summary["lines"], ["Tudo normal."])
+
+    def test_hover_status_with_failures(self):
+        now = datetime.now(BRT)
+        state = sample_state(
+            nodes={
+                "igsystem": {
+                    "sheets": {"status": "falha", "msg": "Planilha parou."},
+                    "worker": {"status": "atencao", "msg": "Worker lento."},
+                },
+                "content-pipeline": {"api": {"status": "ok", "msg": "Ok."}},
+            }
+        )
+        light = system_light(state, "igsystem", now)
+        self.assertEqual(hover_status_line(light), "1 falha(s), 1 atenção(ões)")
+        summary = hover_summary(light)
+        self.assertIn("Planilha", summary["lines"][0])
+
     def test_system_urls_open_live_map(self):
         for sid, url in SYSTEM_URLS.items():
             self.assertIn("?system=", url, sid)

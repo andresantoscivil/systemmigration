@@ -274,11 +274,6 @@ function Plan-Notifications($State, [hashtable]$LastMap) {
   return ,@($out.ToArray(), $newMap)
 }
 
-function Show-ProblemPopup([string]$Title, [string[]]$Messages) {
-  $text = if ($Messages.Count -eq 0) { 'Tudo normal.' } else { ($Messages | ForEach-Object { "• $_" }) -join "`n" }
-  [System.Windows.MessageBox]::Show($text, $Title, 'OK', 'Warning') | Out-Null
-}
-
 # Windows PowerShell 5.1 treats a line that starts with the using keyword as a
 # parse-time directive (even inside a here-string), which aborts this overlay.
 # -MemberDefinition already adds InteropServices, so C# usings are not needed.
@@ -322,7 +317,7 @@ $xaml = @"
               <TextBlock Name="IgCount" Text="" Foreground="#FF5252" FontFamily="Segoe UI" FontSize="14" FontWeight="Bold"/>
             </Border>
             <TextBlock Name="IgLabel" Text="IGSystem" Foreground="#F8FAFC" FontFamily="Segoe UI" FontSize="13"
-                       FontWeight="SemiBold" Cursor="Hand" VerticalAlignment="Center" ToolTip="Ver resumo"/>
+                       FontWeight="SemiBold" Cursor="Hand" VerticalAlignment="Center"/>
             <Button Name="IgLink" Content="↗" Width="22" Height="22" Padding="0" Margin="4,0,0,0" FontSize="11"
                     FontWeight="Bold" Foreground="#94A3B8" Background="Transparent" BorderThickness="0" Cursor="Hand"
                     ToolTip="Abrir mapa vivo — IGSystem" VerticalAlignment="Center"/>
@@ -335,7 +330,7 @@ $xaml = @"
               <TextBlock Name="CpCount" Text="" Foreground="#FF5252" FontFamily="Segoe UI" FontSize="14" FontWeight="Bold"/>
             </Border>
             <TextBlock Name="CpLabel" Text="Pipeline" Foreground="#F8FAFC" FontFamily="Segoe UI" FontSize="13"
-                       FontWeight="SemiBold" Cursor="Hand" VerticalAlignment="Center" ToolTip="Ver resumo"/>
+                       FontWeight="SemiBold" Cursor="Hand" VerticalAlignment="Center"/>
             <Button Name="CpLink" Content="↗" Width="22" Height="22" Padding="0" Margin="4,0,0,0" FontSize="11"
                     FontWeight="Bold" Foreground="#94A3B8" Background="Transparent" BorderThickness="0" Cursor="Hand"
                     ToolTip="Abrir mapa vivo — Pipeline" VerticalAlignment="Center"/>
@@ -360,6 +355,23 @@ $xaml = @"
                 FontSize="15" FontWeight="Bold" ToolTip="Fechar" VerticalAlignment="Center"/>
       </StackPanel>
     </Border>
+    <Popup Name="SummaryPopup" AllowsTransparency="True" Placement="Top" StaysOpen="True"
+           HorizontalOffset="0" VerticalOffset="-6" PopupAnimation="Fade">
+      <Border CornerRadius="12" Padding="12,10" MaxWidth="280"
+              Background="#F0161618" BorderBrush="#40FFFFFF" BorderThickness="1">
+        <Border.Effect>
+          <DropShadowEffect Color="Black" BlurRadius="14" ShadowDepth="2" Opacity="0.38"/>
+        </Border.Effect>
+        <StackPanel>
+          <TextBlock Name="SummaryTitle" FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold"
+                     Foreground="#F8FAFC" Margin="0,0,0,4"/>
+          <TextBlock Name="SummaryStatus" FontFamily="Segoe UI" FontSize="11" FontWeight="SemiBold"
+                     Foreground="#94A3B8" Margin="0,0,0,6"/>
+          <TextBlock Name="SummaryBody" FontFamily="Segoe UI" FontSize="11" Foreground="#E2E8F0"
+                     TextWrapping="Wrap" LineHeight="16"/>
+        </StackPanel>
+      </Border>
+    </Popup>
   </Grid>
 </Window>
 "@
@@ -381,6 +393,12 @@ $BtnClose = $win.FindName('BtnClose')
 $StartupClose = $win.FindName('StartupClose')
 $StartupPanel = $win.FindName('StartupPanel')
 $DragChrome = $win.FindName('DragChrome')
+$IgRow = $win.FindName('IgRow')
+$CpRow = $win.FindName('CpRow')
+$SummaryPopup = $win.FindName('SummaryPopup')
+$SummaryTitle = $win.FindName('SummaryTitle')
+$SummaryStatus = $win.FindName('SummaryStatus')
+$SummaryBody = $win.FindName('SummaryBody')
 
 $icoPath = Join-Path $ScriptDir 'hive-monitor.ico'
 if (Test-Path $icoPath) {
@@ -421,10 +439,48 @@ function Test-IsUnder($elem, $ancestor) {
 }
 
 function Test-IsInteractiveChild($elem) {
-  foreach ($ctl in @($BtnClose, $StartupClose, $IgLink, $CpLink, $IgLabel, $CpLabel)) {
+  foreach ($ctl in @($BtnClose, $StartupClose, $IgLink, $CpLink, $IgLabel, $CpLabel, $IgRow, $CpRow)) {
     if (Test-IsUnder $elem $ctl) { return $true }
   }
   return $false
+}
+
+function Get-HoverStatusLine($light) {
+  if ($light.stale) { return 'Sem varredura recente' }
+  $f = [int]$light.falhas
+  $a = [int]$light.atencoes
+  if ($f -gt 0) {
+    $s = "$f falha(s)"
+    if ($a -gt 0) { $s += ", $a atenção(ões)" }
+    return $s
+  }
+  if ($a -gt 0) { return "$a atenção(ões)" }
+  return 'Tudo normal'
+}
+
+function Show-RowSummary($row, $light) {
+  if (-not $light -or -not $row) { return }
+  $SummaryTitle.Text = [string]$light.label
+  $SummaryStatus.Text = Get-HoverStatusLine $light
+  $msgs = @($light.messages)
+  if ($msgs.Count -gt 0) {
+    $SummaryBody.Text = ($msgs | ForEach-Object { "• $_" }) -join "`n"
+  } else {
+    $SummaryBody.Text = 'Tudo normal.'
+  }
+  if ($light.falhas -gt 0) {
+    $SummaryStatus.Foreground = '#FF5252'
+  } elseif ($light.atencoes -gt 0 -or $light.stale) {
+    $SummaryStatus.Foreground = '#FFCA28'
+  } else {
+    $SummaryStatus.Foreground = '#94A3B8'
+  }
+  $SummaryPopup.PlacementTarget = $row
+  $SummaryPopup.IsOpen = $true
+}
+
+function Hide-RowSummary {
+  $SummaryPopup.IsOpen = $false
 }
 
 $DragChrome.Add_PreviewMouseLeftButtonDown({
@@ -494,18 +550,14 @@ function Apply-State($State) {
   if ($toasts.Count -gt 0) { Write-JsonFile $NotifyFile $newMap }
 }
 
-$IgLabel.Add_MouseLeftButtonDown({
-  param($s, $e)
-  $e.Handled = $true
-  $l = $script:lights['igsystem']
-  if ($l) { Show-ProblemPopup $l.label $l.messages }
+$IgRow.Add_MouseEnter({
+  Show-RowSummary $IgRow $script:lights['igsystem']
 })
-$CpLabel.Add_MouseLeftButtonDown({
-  param($s, $e)
-  $e.Handled = $true
-  $l = $script:lights['content-pipeline']
-  if ($l) { Show-ProblemPopup $l.label $l.messages }
+$IgRow.Add_MouseLeave({ Hide-RowSummary })
+$CpRow.Add_MouseEnter({
+  Show-RowSummary $CpRow $script:lights['content-pipeline']
 })
+$CpRow.Add_MouseLeave({ Hide-RowSummary })
 
 $timer = New-Object System.Windows.Threading.DispatcherTimer
 $timer.Interval = [TimeSpan]::FromSeconds($PollSec)

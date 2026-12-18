@@ -158,6 +158,33 @@ def popup_text(light: Mapping[str, Any]) -> str:
     return "\n".join(f"• {m}" for m in msgs)
 
 
+def hover_status_line(light: Mapping[str, Any]) -> str:
+    stale = bool(light.get("stale"))
+    falhas = int(light.get("falhas") or 0)
+    atencoes = int(light.get("atencoes") or 0)
+    if stale:
+        return "Sem varredura recente"
+    if falhas > 0:
+        line = f"{falhas} falha(s)"
+        if atencoes > 0:
+            line += f", {atencoes} atenção(ões)"
+        return line
+    if atencoes > 0:
+        return f"{atencoes} atenção(ões)"
+    return "Tudo normal"
+
+
+def hover_summary(light: Mapping[str, Any]) -> dict[str, Any]:
+    """Balão rápido no hover da janelinha: título, status e linhas de detalhe."""
+    msgs = [str(m).strip() for m in (light.get("messages") or []) if str(m).strip()]
+    lines = msgs if msgs else ["Tudo normal."]
+    return {
+        "title": str(light.get("label") or ""),
+        "status": hover_status_line(light),
+        "lines": lines,
+    }
+
+
 def notification_plan(
     state: Mapping[str, Any],
     last_notified: Mapping[str, str],
