@@ -12,4 +12,8 @@ Termos usados neste projeto de documentação e na operação do servidor.
 | **PR** | Pull request — revisão antes de merge. |
 | **Rollback** | Reverter deploy para versão anterior estável. |
 
-_Adicionar siglas internas da empresa e nomes de produtos após a descoberta._
+| **Hive** | Conjunto de apps em `C:\Hive\` (IGsystem, content-pipeline, túneis). |
+| **LeoList Engine** | Automação em `C:\leolist_engine` com tarefas `leolist-*`. |
+| **cloudflared** | Agente Cloudflare Tunnel — expõe apps loopback na Internet. |
+| **AdsPower** | Ferramenta de perfis/browsers automatizados; API local ~50325. |
+| **Watchdog** | `HivePipeline-Watchdog` + `watchdog-apps.json` — mantém processos Hive. |
