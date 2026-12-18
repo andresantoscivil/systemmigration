@@ -17,6 +17,8 @@ Links e nomes de segredo. **Não** coloque valores de chave neste arquivo (repos
 
 O app **não** usa mais nos secrets do publish: `MONITOR_ADMIN_PASSWORD` nem `MONITOR_STATE_ENCRYPTION_KEY` (eram de time e bloqueavam **Make App Public**).
 
+Textos de operação do mapa (caminhos `C:\Hive\…`, nomes de variáveis `.env`) ficam em [`monitor/help/node-help-team.json`](../monitor/help/node-help-team.json) no repositório; o merge grava `monitor/data/node-help-detail.enc` (mesma chave `MONITOR_DETAIL_ENCRYPTION_KEY`). O pacote publicado do app só traz descrições públicas.
+
 ## Cloud Agents (varredura / merge)
 
 No ambiente do worker/agente que faz merge no branch `cursor/monitor-data-136a`:

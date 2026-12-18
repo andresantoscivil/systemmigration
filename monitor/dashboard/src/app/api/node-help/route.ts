@@ -18,7 +18,7 @@ export async function GET(request: Request) {
     return Response.json({ ok: false, error: "bad_request" }, { status: 400 });
   }
 
-  const help = getTeamNodeHelp(
+  const help = await getTeamNodeHelp(
     system,
     nodeId,
     saEmail
