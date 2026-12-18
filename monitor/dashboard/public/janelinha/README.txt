@@ -1,12 +1,14 @@
 Hive Monitor — janelinha para Windows 10/11
 
-1. Extraia esta pasta (ou o zip inteiro) em qualquer lugar do seu PC.
-2. Dê dois cliques em Abrir-Janelinha.cmd.
-   - Se o Windows disser que o aplicativo foi bloqueado: clique em "Mais informações" e depois "Executar assim mesmo".
-   - Ou clique com o botão direito no zip ANTES de extrair > Propriedades > marque "Desbloquear" no fim da janela > OK, e extraia de novo.
-   - Ou clique com o botão direito em Abrir-Janelinha.cmd > Propriedades > Desbloquear > OK.
-3. A faixa fica sempre por cima: verde = tudo certo, vermelho = problema ou atenção aberta.
-4. Clique em IGSystem ou Pipeline para ver a frase do erro.
-5. O Windows avisa na hora e de hora em hora enquanto o problema continuar.
+1. Extraia TODA a pasta para um lugar fixo (ex.: Documentos\HiveMonitor).
+2. Abrir:
+   a) Primeira vez (ou se o atalho sumiu): duplo clique em Iniciar-HiveMonitor.vbs — recria HiveMonitor.lnk com ícone e abre sem janela do CMD.
+   b) Uso diário: duplo clique em HiveMonitor.lnk (ícone verde e vermelho; faixa escura na tela).
+3. A faixa mostra status com fundo escuro; números em destaque. Passe o mouse em IGSystem ou Pipeline para um resumo rápido. O ↗ abre o mapa vivo na página do sistema.
+4. Fechar: × na faixa, Alt+F4 ou pela barra de tarefas (ícone Hive Monitor).
+5. Emergência (ver erro): na pasta, PowerShell e rode:
+   powershell -NoProfile -ExecutionPolicy Bypass -STA -File .\HiveMonitor.ps1
+6. Bloqueio do Windows: Mais informações > Executar assim mesmo, ou Propriedades > Desbloquear.
 
-Não precisa instalar Python. Pode fechar com o botão ×.
+Logs: %LOCALAPPDATA%\HiveMonitor\launcher.log e widget.log
+Opcional: HIVE_MONITOR_STATE_URL com a URL do state.json público.

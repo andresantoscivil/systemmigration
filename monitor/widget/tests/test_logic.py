@@ -3,10 +3,14 @@ from datetime import datetime, timedelta, timezone
 
 from monitor.widget.logic import (
     REPEAT_MIN,
+    SYSTEM_URLS,
     compress_system_messages,
+    hover_status_line,
+    hover_summary,
     lights_for_state,
     notification_plan,
     popup_text,
+    problem_count,
     system_light,
 )
 
@@ -29,6 +33,36 @@ def sample_state(**overrides):
 
 
 class WidgetLogicTests(unittest.TestCase):
+    def test_hover_summary_ok(self):
+        now = datetime.now(BRT)
+        lights = lights_for_state(sample_state(), now)
+        summary = hover_summary(lights["igsystem"])
+        self.assertEqual(summary["title"], "IGSystem")
+        self.assertEqual(summary["status"], "Tudo normal")
+        self.assertEqual(summary["lines"], ["Tudo normal."])
+
+    def test_hover_status_with_failures(self):
+        now = datetime.now(BRT)
+        state = sample_state(
+            nodes={
+                "igsystem": {
+                    "sheets": {"status": "falha", "msg": "Planilha parou."},
+                    "worker": {"status": "atencao", "msg": "Worker lento."},
+                },
+                "content-pipeline": {"api": {"status": "ok", "msg": "Ok."}},
+            }
+        )
+        light = system_light(state, "igsystem", now)
+        self.assertEqual(hover_status_line(light), "1 falha(s), 1 atenção(ões)")
+        summary = hover_summary(light)
+        self.assertIn("Planilha", summary["lines"][0])
+
+    def test_system_urls_open_live_map(self):
+        for sid, url in SYSTEM_URLS.items():
+            self.assertIn("?system=", url, sid)
+            self.assertIn(sid, url, sid)
+        self.assertIn("grok.bot", SYSTEM_URLS["igsystem"])
+
     def test_green_when_all_ok(self):
         now = datetime.now(BRT)
         lights = lights_for_state(sample_state(), now)
@@ -54,6 +88,22 @@ class WidgetLogicTests(unittest.TestCase):
         self.assertFalse(lights["igsystem"]["red"])
         self.assertTrue(lights["content-pipeline"]["red"])
         self.assertIn("shipment", popup_text(lights["content-pipeline"]))
+
+    def test_problem_count_ignores_desconhecido(self):
+        now = datetime.now(BRT)
+        state = sample_state(
+            nodes={
+                "igsystem": {
+                    "sheets": {"status": "falha", "msg": "x"},
+                    "worker": {"status": "atencao", "msg": "y"},
+                    "pm": {"status": "desconhecido", "msg": "z"},
+                },
+                "content-pipeline": {"api": {"status": "ok", "msg": "Ok."}},
+            }
+        )
+        self.assertEqual(problem_count(state, "igsystem"), (1, 1, 2))
+        light = system_light(state, "igsystem", now)
+        self.assertEqual(light["problemCount"], 2)
 
     def test_desconhecido_alone_not_red(self):
         now = datetime.now(BRT)

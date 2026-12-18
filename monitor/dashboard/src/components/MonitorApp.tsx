@@ -29,9 +29,15 @@ import { ScanNotificationsPanel } from "./ScanNotificationsPanel";
 const nodeTypes = { balloon: BalloonNode };
 const STALE_MIN = 40;
 
-export function MonitorApp({ initial }: { initial: StatePayload }) {
+export function MonitorApp({
+  initial,
+  initialSystem,
+}: {
+  initial: StatePayload;
+  initialSystem?: SystemId;
+}) {
   const [payload, setPayload] = useState<StatePayload>(initial);
-  const [system, setSystem] = useState<SystemId>("igsystem");
+  const [system, setSystem] = useState<SystemId>(initialSystem ?? "igsystem");
   const [selected, setSelected] = useState<string | null>(null);
   const [onlyProblems, setOnlyProblems] = useState(false);
   const [now, setNow] = useState(() => Date.now());
@@ -190,7 +196,7 @@ export function MonitorApp({ initial }: { initial: StatePayload }) {
           <a
             href="/janelinha/hive-janelinha.zip"
             download="hive-janelinha.zip"
-            title="Windows: extraia o zip, abra Abrir-Janelinha.cmd. Se o sistema bloquear, use Mais informações → Executar assim mesmo, ou Propriedades → Desbloquear no zip ou no .cmd."
+            title="Windows: extraia a pasta. Primeira vez: Iniciar-HiveMonitor.vbs (cria atalho com ícone). Depois: HiveMonitor.lnk. Faixa escura com números em destaque. Desbloquear nas Propriedades se o Windows bloquear."
             className="flex items-center gap-1.5 rounded-xl border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-emerald-100 transition hover:bg-emerald-400/15"
           >
             <Download size={13} /> {ui.downloadWidget}

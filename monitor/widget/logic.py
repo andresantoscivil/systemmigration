@@ -9,6 +9,18 @@ STALE_MIN = 40
 REPEAT_MIN = 60
 SYSTEMS = ("igsystem", "content-pipeline")
 LABELS = {"igsystem": "IGSystem", "content-pipeline": "Pipeline"}
+MONITOR_MAP_BASE = "https://spam-checker.apps.grok.bot"
+
+
+def monitor_map_url(system: str, base: str | None = None) -> str:
+    root = (base or MONITOR_MAP_BASE).rstrip("/")
+    return f"{root}/?system={system}"
+
+
+SYSTEM_URLS = {
+    "igsystem": monitor_map_url("igsystem"),
+    "content-pipeline": monitor_map_url("content-pipeline"),
+}
 STATE_URL = (
     "https://raw.githubusercontent.com/andresantoscivil/systemmigration/"
     "cursor/monitor-data-136a/monitor/data/state.json"
@@ -60,6 +72,14 @@ def node_has_problem(state: Mapping[str, Any], system: str) -> bool:
     return False
 
 
+def problem_count(state: Mapping[str, Any], system: str) -> tuple[int, int, int]:
+    """Returns (falhas, atencoes, total) — desconhecido is not counted."""
+    nodes = (state.get("nodes") or {}).get(system) or {}
+    falhas = sum(1 for n in nodes.values() if n.get("status") == "falha")
+    atencoes = sum(1 for n in nodes.values() if n.get("status") == "atencao")
+    return falhas, atencoes, falhas + atencoes
+
+
 def count_problem_nodes(state: Mapping[str, Any], system: str) -> int:
     nodes = (state.get("nodes") or {}).get(system) or {}
     return sum(1 for node in nodes.values() if node.get("status") in PROBLEM_STATUS)
@@ -89,8 +109,9 @@ def system_light(state: Mapping[str, Any], system: str, now: datetime) -> dict[s
     stale = is_stale(updated, now)
     label = LABELS[system]
     incidents = open_incidents_for(state, system)
-    problem_nodes = node_has_problem(state, system)
-    red = stale or bool(incidents) or problem_nodes
+    problem_node_count = count_problem_nodes(state, system)
+    falhas, atencoes, total_problems = problem_count(state, system)
+    red = stale or bool(incidents) or problem_node_count > 0
 
     messages: list[str] = []
     if stale:
@@ -99,7 +120,7 @@ def system_light(state: Mapping[str, Any], system: str, now: datetime) -> dict[s
         summary = str(inc.get("summary") or "").strip()
         if summary:
             messages.append(summary)
-    if not messages and red and problem_nodes:
+    if not messages and red and problem_node_count > 0:
         nodes = (state.get("nodes") or {}).get(system) or {}
         for node in nodes.values():
             if node.get("status") in PROBLEM_STATUS:
@@ -109,8 +130,7 @@ def system_light(state: Mapping[str, Any], system: str, now: datetime) -> dict[s
     if not messages and red:
         messages.append("Há um problema aberto neste sistema.")
 
-    problem_nodes = count_problem_nodes(state, system)
-    messages = compress_system_messages(messages, problem_nodes)
+    messages = compress_system_messages(messages, problem_node_count)
 
     return {
         "system": system,
@@ -119,6 +139,10 @@ def system_light(state: Mapping[str, Any], system: str, now: datetime) -> dict[s
         "stale": stale,
         "messages": messages,
         "incidents": incidents,
+        "falhas": falhas,
+        "atencoes": atencoes,
+        "problemCount": total_problems,
+        "url": SYSTEM_URLS.get(system, ""),
     }
 
 
@@ -132,6 +156,33 @@ def popup_text(light: Mapping[str, Any]) -> str:
     if not msgs:
         return "Tudo normal."
     return "\n".join(f"• {m}" for m in msgs)
+
+
+def hover_status_line(light: Mapping[str, Any]) -> str:
+    stale = bool(light.get("stale"))
+    falhas = int(light.get("falhas") or 0)
+    atencoes = int(light.get("atencoes") or 0)
+    if stale:
+        return "Sem varredura recente"
+    if falhas > 0:
+        line = f"{falhas} falha(s)"
+        if atencoes > 0:
+            line += f", {atencoes} atenção(ões)"
+        return line
+    if atencoes > 0:
+        return f"{atencoes} atenção(ões)"
+    return "Tudo normal"
+
+
+def hover_summary(light: Mapping[str, Any]) -> dict[str, Any]:
+    """Balão rápido no hover da janelinha: título, status e linhas de detalhe."""
+    msgs = [str(m).strip() for m in (light.get("messages") or []) if str(m).strip()]
+    lines = msgs if msgs else ["Tudo normal."]
+    return {
+        "title": str(light.get("label") or ""),
+        "status": hover_status_line(light),
+        "lines": lines,
+    }
 
 
 def notification_plan(

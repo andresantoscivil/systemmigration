@@ -1,0 +1,4 @@
+{
+  "igsystem": "https://spam-checker.apps.grok.bot/?system=igsystem",
+  "content-pipeline": "https://spam-checker.apps.grok.bot/?system=content-pipeline"
+}
