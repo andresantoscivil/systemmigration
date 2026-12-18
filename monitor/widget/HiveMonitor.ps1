@@ -38,9 +38,12 @@ $Labels = @{
   'igsystem' = 'IGSystem'
   'content-pipeline' = 'Pipeline'
 }
+$mapBase = 'https://spam-checker.apps.grok.bot'
+if ($env:HIVE_MONITOR_MAP_BASE) { $mapBase = [string]$env:HIVE_MONITOR_MAP_BASE }
+$mapBase = $mapBase.TrimEnd('/')
 $SystemUrls = @{
-  'igsystem' = 'https://instagram.hivemarketingspace.com/login'
-  'content-pipeline' = 'https://pipeline.hivemarketingspace.com/'
+  'igsystem' = "$mapBase/?system=igsystem"
+  'content-pipeline' = "$mapBase/?system=content-pipeline"
 }
 
 $urlsJsonPath = Join-Path $ScriptDir 'system-urls.json'
@@ -51,8 +54,6 @@ if (Test-Path -LiteralPath $urlsJsonPath) {
     if ($fromFile.'content-pipeline') { $SystemUrls['content-pipeline'] = [string]$fromFile.'content-pipeline' }
   } catch {}
 }
-if ($env:HIVE_IG_URL) { $SystemUrls['igsystem'] = $env:HIVE_IG_URL }
-if ($env:HIVE_CP_URL) { $SystemUrls['content-pipeline'] = $env:HIVE_CP_URL }
 $ColorOk = '#22C55E'
 $ColorWarn = '#F59E0B'
 $ColorBad = '#EF4444'
@@ -139,6 +140,7 @@ function Get-SystemProblemCounts($State, [string]$System) {
 function Get-SystemLight($State, [string]$System) {
   $stale = Test-Stale $State
   $incidents = @(Get-OpenIncidents $State $System)
+  $nodes = Get-SystemNodes $State $System
   $nodeProb = Test-NodeProblems $State $System
   $counts = Get-SystemProblemCounts $State $System
   $red = $stale -or ($incidents.Count -gt 0) -or $nodeProb
@@ -148,7 +150,6 @@ function Get-SystemLight($State, [string]$System) {
     if ($inc.summary) { $messages.Add([string]$inc.summary) | Out-Null }
   }
   if ($red -and $messages.Count -eq 0 -and $nodeProb) {
-    $nodes = Get-SystemNodes $State $System
     foreach ($p in $nodes.PSObject.Properties) {
       $v = $p.Value
       $st = [string]$v.status
@@ -158,11 +159,34 @@ function Get-SystemLight($State, [string]$System) {
     }
   }
   if ($red -and $messages.Count -eq 0) { $messages.Add('Há um problema aberto neste sistema.') | Out-Null }
+  $problemCount = 0
+  if ($nodeProb -and $nodes) {
+    foreach ($p in $nodes.PSObject.Properties) {
+      $st = [string]$p.Value.status
+      if ($st -eq 'falha' -or $st -eq 'atencao') { $problemCount++ }
+    }
+  }
+  $msgArr = $messages.ToArray()
+  if ($problemCount -gt 0 -and $msgArr.Count -gt 0) {
+    $allGeneric = $true
+    foreach ($m in $msgArr) {
+      if ($m -notlike 'Há um alerta neste componente*') { $allGeneric = $false }
+    }
+    if ($allGeneric) {
+      if ($problemCount -eq 1) {
+        $msgArr = @('1 componente em alerta (detalhe no mapa com senha de visitante).')
+      } else {
+        $msgArr = @("$problemCount componentes em alerta (detalhe no mapa com senha de visitante).")
+      }
+    } else {
+      $msgArr = $msgArr | Select-Object -Unique
+    }
+  }
   return @{
     label = $Labels[$System]
     red = $red
     stale = $stale
-    messages = $messages.ToArray()
+    messages = $msgArr
     falhas = $counts.falhas
     atencoes = $counts.atencoes
     problemCount = $counts.total
@@ -301,7 +325,7 @@ $xaml = @"
                        FontWeight="SemiBold" Cursor="Hand" VerticalAlignment="Center" ToolTip="Ver resumo"/>
             <Button Name="IgLink" Content="↗" Width="22" Height="22" Padding="0" Margin="4,0,0,0" FontSize="11"
                     FontWeight="Bold" Foreground="#94A3B8" Background="Transparent" BorderThickness="0" Cursor="Hand"
-                    ToolTip="Abrir IGSystem (produção)" VerticalAlignment="Center"/>
+                    ToolTip="Abrir mapa vivo — IGSystem" VerticalAlignment="Center"/>
           </StackPanel>
           <Border Width="1" Height="18" Background="#33FFFFFF" Margin="0,0,14,0" VerticalAlignment="Center"/>
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0" Name="CpRow">
@@ -314,7 +338,7 @@ $xaml = @"
                        FontWeight="SemiBold" Cursor="Hand" VerticalAlignment="Center" ToolTip="Ver resumo"/>
             <Button Name="CpLink" Content="↗" Width="22" Height="22" Padding="0" Margin="4,0,0,0" FontSize="11"
                     FontWeight="Bold" Foreground="#94A3B8" Background="Transparent" BorderThickness="0" Cursor="Hand"
-                    ToolTip="Abrir portal do Pipeline (produção)" VerticalAlignment="Center"/>
+                    ToolTip="Abrir mapa vivo — Pipeline" VerticalAlignment="Center"/>
           </StackPanel>
           <Button Name="BtnClose" Content="×" Width="22" Height="22" Padding="0" Margin="2,0,0,0"
                   Background="Transparent" Foreground="#94A3B8" BorderThickness="0" Cursor="Hand"

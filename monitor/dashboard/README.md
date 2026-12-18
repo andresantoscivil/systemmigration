@@ -9,4 +9,4 @@ npm install
 npm run dev
 ```
 
-O app lê `monitor/data/state.json` no branch `cursor/monitor-data-136a` (arquivo público, sem incidentes). Com login da equipe, o servidor também lê `state-team.enc` usando `MONITOR_STATE_ENCRYPTION_KEY`. Se a leitura falhar, abre no levantamento inicial de 17/12.
+O app lê `monitor/data/state.json` no branch `cursor/monitor-data-136a` (arquivo público, sem incidentes). Com acesso completo (login ou senha de visitante), o servidor lê `state-detail.enc` com o App Secret pessoal `MONITOR_DETAIL_ENCRYPTION_KEY`. Se a leitura falhar, abre no levantamento inicial de 17/12.

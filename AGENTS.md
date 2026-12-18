@@ -10,6 +10,15 @@ Este arquivo orienta o **Cursor Cloud Agent** (e espelha `CLAUDE.md` para o Clau
 | Documentação em `docs/` | **Português** |
 | Conversa com o operador (André) | **Português** |
 
+## Links clicáveis para o operador
+
+André não enxerga caminhos “só da VM” (ex.: `/cursor/stores/user`). Ao orientar:
+
+1. **Arquivos do projeto** — cite sempre com link markdown para o path no repo, ex.: [docs/monitor-clique.md](docs/monitor-clique.md) ou `monitor/dashboard/README.md` em linha própria (sem prefixo de lista na mesma linha do fence).
+2. **Painéis externos** — URL completa clicável: [App Secrets](https://cursor.com/t/24891405/dashboard/apps/security/secrets), PRs no GitHub, app publicado.
+3. **Runbooks e secrets** — instruções duráveis em `docs/` (sem valores secretos); para senhas/chaves, formulário seguro do chat ou App Secrets, nunca colar valor no chat nem no git.
+4. **Resumos** — preferir uma tabela “o quê | link” como em [docs/monitor-secrets-passo-a-passo.md](docs/monitor-secrets-passo-a-passo.md).
+
 ## Fonte da verdade
 
 - O repositório **systemmigration** guarda documentação de arquitetura, decisões e runbooks.

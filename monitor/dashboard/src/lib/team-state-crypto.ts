@@ -1,7 +1,11 @@
 import "server-only";
 import { createHash } from "crypto";
 
-export const TEAM_STATE_PATH = "monitor/data/state-team.enc";
+/** Full monitor state for authorized viewers on public apps (personal encryption key). */
+export const DETAIL_STATE_PATH = "monitor/data/state-detail.enc";
+
+/** Team node help (paths, env names) — same key as state-detail.enc. */
+export const NODE_HELP_DETAIL_PATH = "monitor/data/node-help-detail.enc";
 
 function deriveKey(secret: string): Buffer {
   return createHash("sha256").update(secret.trim(), "utf8").digest();

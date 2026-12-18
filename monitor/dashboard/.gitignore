@@ -33,6 +33,9 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 
+# gerado pelo agente; valores só para copiar no formulário App Secrets (nunca commitar)
+.local-secrets/
+
 # vercel
 .vercel
 

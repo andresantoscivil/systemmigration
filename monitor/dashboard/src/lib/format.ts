@@ -1,14 +1,19 @@
+import type { MonitorLocale } from "./locale-types";
 import type { Incident, Status } from "./types";
 
 const TZ = "America/Sao_Paulo";
 
-export function formatBRT(iso: string, withDate = true): string {
+function intlLocale(locale: MonitorLocale): string {
+  return locale === "en" ? "en-US" : "pt-BR";
+}
+
+export function formatBRT(iso: string, withDate = true, locale: MonitorLocale = "pt"): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "—";
   const opts: Intl.DateTimeFormatOptions = withDate
     ? { timeZone: TZ, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }
     : { timeZone: TZ, hour: "2-digit", minute: "2-digit" };
-  return new Intl.DateTimeFormat("pt-BR", opts).format(d).replace(",", "");
+  return new Intl.DateTimeFormat(intlLocale(locale), opts).format(d).replace(",", "");
 }
 
 export function minutesSince(iso: string, now: number): number {
@@ -17,15 +22,18 @@ export function minutesSince(iso: string, now: number): number {
   return Math.max(0, Math.round((now - t) / 60_000));
 }
 
-export function relative(iso: string, now: number): string {
+export function relative(iso: string, now: number, locale: MonitorLocale = "pt"): string {
   const m = minutesSince(iso, now);
   if (!Number.isFinite(m)) return "—";
-  if (m < 1) return "agora";
-  if (m < 60) return `há ${m} min`;
+  if (m < 1) return locale === "en" ? "just now" : "agora";
+  if (m < 60) return locale === "en" ? `${m} min ago` : `há ${m} min`;
   const h = Math.floor(m / 60);
-  if (h < 24) return `há ${h} h${m % 60 ? ` ${m % 60} min` : ""}`;
+  if (h < 24) {
+    const tail = m % 60 ? (locale === "en" ? ` ${m % 60} min` : ` ${m % 60} min`) : "";
+    return locale === "en" ? `${h} h ago${tail}` : `há ${h} h${tail}`;
+  }
   const d = Math.floor(h / 24);
-  return `há ${d} dia${d > 1 ? "s" : ""}`;
+  return locale === "en" ? `${d} day${d > 1 ? "s" : ""} ago` : `há ${d} dia${d > 1 ? "s" : ""}`;
 }
 
 export function duration(sec: number): string {
@@ -35,12 +43,25 @@ export function duration(sec: number): string {
   return m ? `${m}m${s.toString().padStart(2, "0")}s` : `${s}s`;
 }
 
-export const STATUS_LABEL: Record<Status, string> = {
+const STATUS_LABEL_PT: Record<Status, string> = {
   ok: "Normal",
   atencao: "Atenção",
   falha: "Falha",
   desconhecido: "Sem dado",
 };
+
+const STATUS_LABEL_EN: Record<Status, string> = {
+  ok: "OK",
+  atencao: "Warning",
+  falha: "Failure",
+  desconhecido: "No data",
+};
+
+export const STATUS_LABEL = STATUS_LABEL_PT;
+
+export function statusLabel(status: Status, locale: MonitorLocale = "pt"): string {
+  return locale === "en" ? STATUS_LABEL_EN[status] : STATUS_LABEL_PT[status];
+}
 
 export const STATUS_COLOR: Record<Status, string> = {
   ok: "#34d399",

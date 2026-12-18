@@ -1,27 +1,20 @@
-import { headers } from "next/headers";
-import { connection } from "next/server";
-import { Suspense } from "react";
-import { MonitorApp } from "@/components/MonitorApp";
-import { loadState } from "@/lib/state";
+import { LiveMap } from "@/components/LiveMap";
+import { MonitorMapShell } from "@/components/MonitorMapShell";
 
-async function LiveMap() {
-  await connection();
-  const payload = await loadState(await headers());
-  return <MonitorApp initial={payload} />;
+function parseSystemId(raw: string | undefined): "igsystem" | "content-pipeline" | undefined {
+  if (raw === "igsystem" || raw === "content-pipeline") return raw;
+  return undefined;
 }
 
-function Loading() {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ system?: string }>;
+}) {
+  const initialSystem = parseSystemId((await searchParams).system);
   return (
-    <div className="flex h-dvh items-center justify-center bg-[#070a12] text-sm text-slate-500">
-      Carregando o mapa…
-    </div>
-  );
-}
-
-export default function Page() {
-  return (
-    <Suspense fallback={<Loading />}>
-      <LiveMap />
-    </Suspense>
+    <MonitorMapShell>
+      <LiveMap initialSystem={initialSystem} />
+    </MonitorMapShell>
   );
 }

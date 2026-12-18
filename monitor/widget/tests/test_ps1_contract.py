@@ -72,9 +72,8 @@ class Ps1ContractTests(unittest.TestCase):
         zpath = PUBLIC / "hive-janelinha.zip"
         with zipfile.ZipFile(zpath) as zf:
             raw = zf.read("system-urls.json").decode("utf-8")
-        self.assertIn("instagram.hivemarketingspace.com/login", raw)
-        self.assertIn("pipeline.hivemarketingspace.com", raw)
-        self.assertNotIn("grok.bot", raw)
+        self.assertIn("?system=igsystem", raw)
+        self.assertIn("?system=content-pipeline", raw)
 
     def test_ps1_dark_strip_and_badges(self):
         text = PS1.read_text(encoding="utf-8")

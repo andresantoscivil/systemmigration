@@ -1,4 +1,4 @@
 {
-  "igsystem": "https://instagram.hivemarketingspace.com/login",
-  "content-pipeline": "https://pipeline.hivemarketingspace.com/"
+  "igsystem": "https://spam-checker.apps.grok.bot/?system=igsystem",
+  "content-pipeline": "https://spam-checker.apps.grok.bot/?system=content-pipeline"
 }

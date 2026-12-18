@@ -1,9 +1,10 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
-import { getIdentity } from "../../cursor/identity";
 import seed from "@/data/seed-state.json";
+import { detailStateEncryptionKey } from "./app-secrets";
+import { adminPasswordConfigured, resolveViewAccess } from "./viewer-access";
 import { redactMonitorState, stripSensitiveFields } from "./redact";
-import { TEAM_STATE_PATH, decryptTeamState } from "./team-state-crypto";
+import { DETAIL_STATE_PATH, decryptTeamState } from "./team-state-crypto";
 import type { MonitorState, StatePayload } from "./types";
 
 const DEFAULT_REPO = "andresantoscivil/systemmigration";
@@ -17,9 +18,9 @@ function isMonitorState(value: unknown): value is MonitorState {
   return v.version === 1 && typeof v.updatedAt === "string" && Array.isArray(v.incidents) && typeof v.nodes === "object";
 }
 
-const fetchTeamState = unstable_cache(
+const fetchDetailState = unstable_cache(
   async (repo: string, ref: string, secret: string): Promise<MonitorState | null> => {
-    const url = `https://raw.githubusercontent.com/${repo}/${ref}/${TEAM_STATE_PATH}`;
+    const url = `https://raw.githubusercontent.com/${repo}/${ref}/${DETAIL_STATE_PATH}`;
     try {
       const res = await fetch(url, {
         headers: { "User-Agent": "hive-monitor" },
@@ -35,7 +36,7 @@ const fetchTeamState = unstable_cache(
       return null;
     }
   },
-  ["hive-monitor-team-state"],
+  ["hive-monitor-detail-state"],
   { revalidate: REVALIDATE_SEC },
 );
 
@@ -64,41 +65,42 @@ const fetchLiveState = unstable_cache(
   { revalidate: REVALIDATE_SEC },
 );
 
-function viewerSeesFullDetail(identity: Awaited<ReturnType<typeof getIdentity>>): boolean {
-  if (!identity.verified) return false;
-  if ("simulated" in identity && identity.simulated) return true;
-  if (identity.kind !== "person") return false;
-  if (identity.appVisibility === "private") return true;
-  if (identity.appVisibility === "team") {
-    return identity.teamRole === "member" || identity.teamRole === "admin";
-  }
-  return false;
-}
-
 function shapeForClient(state: MonitorState, fullDetail: boolean): MonitorState {
   const base = fullDetail ? stripSensitiveFields(state) : redactMonitorState(stripSensitiveFields(state));
   return base;
 }
 
+function toHeaders(request?: Request | Headers): Headers {
+  if (!request) return new Headers();
+  return request instanceof Headers ? request : request.headers;
+}
+
 export async function loadState(request?: Request | Headers): Promise<StatePayload> {
-  const identity = request ? await getIdentity(request) : await getIdentity(new Headers());
-  const fullDetail = viewerSeesFullDetail(identity);
+  const headers = toHeaders(request);
+  const { fullDetail, access } = await resolveViewAccess(headers);
 
   const repo = process.env.MONITOR_DATA_REPO?.trim() || DEFAULT_REPO;
   const ref = process.env.MONITOR_DATA_REF?.trim() || DEFAULT_REF;
 
   const live = await fetchLiveState(repo, ref);
+  const meta = {
+    restricted: !fullDetail,
+    access,
+    adminLoginAvailable: adminPasswordConfigured(),
+  };
+
   if (live.state) {
     let merged = live.state;
-    const teamKey = process.env.MONITOR_STATE_ENCRYPTION_KEY?.trim();
-    if (fullDetail && teamKey) {
-      const team = await fetchTeamState(repo, ref, teamKey);
-      if (team) merged = team;
+    const detailKey = detailStateEncryptionKey();
+    if (fullDetail && detailKey) {
+      const detailed = await fetchDetailState(repo, ref, detailKey);
+      if (detailed) merged = detailed;
     }
     return {
       state: shapeForClient(merged, fullDetail),
       source: "github",
-      restricted: !fullDetail,
+      error: live.error,
+      ...meta,
     };
   }
 
@@ -107,6 +109,6 @@ export async function loadState(request?: Request | Headers): Promise<StatePaylo
     state: fullDetail ? fallback : redactMonitorState(fallback),
     source: "seed",
     error: live.error,
-    restricted: !fullDetail,
+    ...meta,
   };
 }

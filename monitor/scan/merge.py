@@ -12,8 +12,14 @@ import json
 import os
 import sys
 
+from node_help_export import write_node_help_detail
 from public_export import to_public_state
-from team_crypto import TEAM_STATE_FILENAME, decrypt_team_blob, encrypt_team_blob
+from team_crypto import (
+    DETAIL_STATE_FILENAME,
+    TEAM_STATE_FILENAME,
+    decrypt_team_blob,
+    encrypt_team_blob,
+)
 
 HISTORY = 48
 CLOSE_AFTER = 2
@@ -126,29 +132,47 @@ def _state_dir(state_path: str) -> str:
     return os.path.dirname(os.path.abspath(state_path))
 
 
-def load_full_state(state_path: str, secret: str | None) -> dict:
+def load_full_state(
+    state_path: str,
+    team_secret: str | None,
+    detail_secret: str | None,
+) -> dict:
     state_dir = _state_dir(state_path)
+    detail_path = os.path.join(state_dir, DETAIL_STATE_FILENAME)
+    if detail_secret and os.path.exists(detail_path):
+        with open(detail_path, encoding="utf-8") as fh:
+            return decrypt_team_blob(fh.read(), detail_secret)
     team_path = os.path.join(state_dir, TEAM_STATE_FILENAME)
-    if secret and os.path.exists(team_path):
+    if team_secret and os.path.exists(team_path):
         with open(team_path, encoding="utf-8") as fh:
-            return decrypt_team_blob(fh.read(), secret)
+            return decrypt_team_blob(fh.read(), team_secret)
     if os.path.exists(state_path):
         with open(state_path, encoding="utf-8") as fh:
             return json.load(fh)
     return {}
 
 
-def write_public_and_team(full: dict, state_path: str, secret: str | None) -> None:
+def write_public_and_team(
+    full: dict,
+    state_path: str,
+    team_secret: str | None,
+    detail_secret: str | None,
+) -> None:
     state_dir = _state_dir(state_path)
     os.makedirs(state_dir, exist_ok=True)
     public = to_public_state(full)
     with open(state_path, "w", encoding="utf-8") as fh:
         json.dump(public, fh, ensure_ascii=False, indent=1)
         fh.write("\n")
-    if secret:
+    if team_secret:
         team_path = os.path.join(state_dir, TEAM_STATE_FILENAME)
         with open(team_path, "w", encoding="utf-8") as fh:
-            fh.write(encrypt_team_blob(full, secret))
+            fh.write(encrypt_team_blob(full, team_secret))
+            fh.write("\n")
+    if detail_secret:
+        detail_path = os.path.join(state_dir, DETAIL_STATE_FILENAME)
+        with open(detail_path, "w", encoding="utf-8") as fh:
+            fh.write(encrypt_team_blob(full, detail_secret))
             fh.write("\n")
 
 
@@ -159,8 +183,9 @@ def main():
     ap.add_argument("--seed")
     args = ap.parse_args()
 
-    secret = os.environ.get("MONITOR_STATE_ENCRYPTION_KEY", "").strip() or None
-    state = load_full_state(args.state, secret)
+    team_secret = os.environ.get("MONITOR_STATE_ENCRYPTION_KEY", "").strip() or None
+    detail_secret = os.environ.get("MONITOR_DETAIL_ENCRYPTION_KEY", "").strip() or None
+    state = load_full_state(args.state, team_secret, detail_secret)
     if not state:
         if args.seed:
             with open(args.seed, encoding="utf-8") as fh:
@@ -172,7 +197,9 @@ def main():
         scan = json.load(fh)
 
     merged = merge(state, scan)
-    write_public_and_team(merged, args.state, secret)
+    write_public_and_team(merged, args.state, team_secret, detail_secret)
+    if write_node_help_detail(args.state, detail_secret):
+        print("node-help-detail.enc updated")
     print(merged["scans"][-1]["summary"])
 
 

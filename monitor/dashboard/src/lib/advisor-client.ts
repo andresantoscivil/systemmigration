@@ -1,5 +1,8 @@
 import "server-only";
 
+import { advisorMessages } from "./i18n/advisor-messages";
+import type { MonitorLocale } from "./locale-types";
+
 const WAIT_MS = 90_000;
 const POLL_MS = 800;
 
@@ -34,40 +37,36 @@ function authHeaders(): HeadersInit {
   return headers;
 }
 
-export function friendlyAdvisorError(message: string | undefined, status: number): string {
+export function friendlyAdvisorError(
+  message: string | undefined,
+  status: number,
+  locale: MonitorLocale = "pt",
+): string {
+  const msg = advisorMessages(locale);
   const raw = (message ?? "").trim();
-  if (/not found/i.test(raw) || status === 404) {
-    return "O assessor não está acessível nessa URL. Em App Secrets, use a base do agente (termina no ID), sem /v1/session.";
-  }
-  if (status === 401 || status === 403) {
-    return "Token do assessor recusado. Confira MONITOR_ADVISOR_BEARER nas App Secrets.";
-  }
-  if (status === 409) {
-    return "O assessor ainda está ocupado. Espere alguns segundos e tente de novo.";
-  }
-  if (/Route POST/i.test(raw)) {
-    return "URL do assessor incorreta. Ajuste MONITOR_ADVISOR_AGENT_URL (base do deploy, sem path extra).";
-  }
-  if (raw.length > 0 && raw.length < 200 && !raw.includes("agent-sdk")) {
-    return raw;
-  }
-  return "Não foi possível falar com o assessor agora. Tente de novo em instantes.";
+  if (/not found/i.test(raw) || status === 404) return msg.notReachable;
+  if (status === 401 || status === 403) return msg.tokenRejected;
+  if (status === 409) return msg.busy;
+  if (/Route POST/i.test(raw)) return msg.badUrl;
+  if (raw.length > 0 && raw.length < 200 && !raw.includes("agent-sdk")) return raw;
+  return msg.generic;
 }
 
-export async function probeAdvisorHealth(): Promise<{ ok: boolean; error?: string }> {
+export async function probeAdvisorHealth(locale: MonitorLocale = "pt"): Promise<{ ok: boolean; error?: string }> {
   const base = advisorBase();
-  if (!base) return { ok: false, error: "MONITOR_ADVISOR_AGENT_URL ausente." };
+  const msg = advisorMessages(locale);
+  if (!base) return { ok: false, error: msg.urlMissing };
   try {
     const res = await fetch(`${base}/v1/info`, {
       headers: authHeaders(),
       signal: AbortSignal.timeout(8_000),
     });
     if (!res.ok) {
-      return { ok: false, error: friendlyAdvisorError(await res.text(), res.status) };
+      return { ok: false, error: friendlyAdvisorError(await res.text(), res.status, locale) };
     }
     return { ok: true };
   } catch {
-    return { ok: false, error: "Assessor inacessível na rede." };
+    return { ok: false, error: msg.network };
   }
 }
 
@@ -99,11 +98,19 @@ async function waitForReply(base: string, sessionId: string): Promise<string> {
   return "";
 }
 
-export async function advisorChat(message: string, continuationToken?: string, sessionId?: string) {
+export async function advisorChat(
+  message: string,
+  continuationToken?: string,
+  sessionId?: string,
+  locale: MonitorLocale = "pt",
+) {
   const base = advisorBase();
+  const msg = advisorMessages(locale);
   if (!base) {
-    return { ok: false as const, error: "O assessor ainda não foi configurado (MONITOR_ADVISOR_AGENT_URL)." };
+    return { ok: false as const, error: msg.notConfigured };
   }
+
+  const title = locale === "en" ? msg.sessionTitleEn : msg.sessionTitle;
 
   let start: SessionStart;
   if (sessionId && continuationToken) {
@@ -115,13 +122,16 @@ export async function advisorChat(message: string, continuationToken?: string, s
     });
     start = (await res.json()) as SessionStart;
     if (!res.ok || !start.ok) {
-      return { ok: false as const, error: friendlyAdvisorError(start.message ?? (await res.text().catch(() => "")), res.status) };
+      return {
+        ok: false as const,
+        error: friendlyAdvisorError(start.message ?? (await res.text().catch(() => "")), res.status, locale),
+      };
     }
   } else {
     const res = await fetch(`${base}/v1/session`, {
       method: "POST",
       headers: authHeaders(),
-      body: JSON.stringify({ message, title: "Hive mapa — incidente" }),
+      body: JSON.stringify({ message, title }),
       signal: AbortSignal.timeout(20_000),
     });
     const bodyText = await res.text();
@@ -131,14 +141,14 @@ export async function advisorChat(message: string, continuationToken?: string, s
       start = { ok: false, message: bodyText };
     }
     if (!res.ok || !start.ok || !start.sessionId) {
-      return { ok: false as const, error: friendlyAdvisorError(start.message ?? bodyText, res.status) };
+      return { ok: false as const, error: friendlyAdvisorError(start.message ?? bodyText, res.status, locale) };
     }
   }
 
   const sid = start.sessionId ?? sessionId!;
   const reply = await waitForReply(base, sid);
   if (!reply) {
-    return { ok: false as const, error: "O assessor demorou demais para responder. Tente de novo." };
+    return { ok: false as const, error: msg.timeout };
   }
   return {
     ok: true as const,

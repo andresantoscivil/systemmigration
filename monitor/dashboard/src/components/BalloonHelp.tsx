@@ -6,6 +6,8 @@ import { createPortal } from "react-dom";
 import { formatHelpCard } from "@/lib/node-help-types";
 import { getPublicNodeHelp } from "@/lib/node-help-public";
 import type { NodeHelp } from "@/lib/node-help-types";
+import type { MonitorLocale } from "@/lib/locale-types";
+import { uiStrings } from "@/lib/i18n/ui-strings";
 import type { NodeState, SystemId } from "@/lib/types";
 
 interface Props {
@@ -13,10 +15,12 @@ interface Props {
   nodeId: string;
   nodeState?: NodeState;
   teamDetail: boolean;
+  locale: MonitorLocale;
 }
 
-export function BalloonHelp({ system, nodeId, nodeState, teamDetail }: Props) {
-  const [help, setHelp] = useState<NodeHelp | null>(() => getPublicNodeHelp(system, nodeId));
+export function BalloonHelp({ system, nodeId, nodeState, teamDetail, locale }: Props) {
+  const ui = uiStrings(locale);
+  const [help, setHelp] = useState<NodeHelp | null>(() => getPublicNodeHelp(system, nodeId, locale));
   const [open, setOpen] = useState(false);
   const btnRef = useRef<HTMLButtonElement>(null);
   const tipId = useId();
@@ -25,12 +29,12 @@ export function BalloonHelp({ system, nodeId, nodeState, teamDetail }: Props) {
   const close = useCallback(() => setOpen(false), []);
 
   useEffect(() => {
-    setHelp(getPublicNodeHelp(system, nodeId));
-  }, [system, nodeId]);
+    setHelp(getPublicNodeHelp(system, nodeId, locale));
+  }, [system, nodeId, locale]);
 
   useEffect(() => {
     if (!teamDetail || !open) return;
-    const params = new URLSearchParams({ system, nodeId });
+    const params = new URLSearchParams({ system, nodeId, locale });
     if (nodeState?.saEmail) params.set("saEmail", nodeState.saEmail);
     let cancelled = false;
     void fetch(`/api/node-help?${params}`)
@@ -41,7 +45,7 @@ export function BalloonHelp({ system, nodeId, nodeState, teamDetail }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [teamDetail, open, system, nodeId, nodeState?.saEmail]);
+  }, [teamDetail, open, system, nodeId, nodeState?.saEmail, locale]);
 
   const reposition = useCallback(() => {
     const el = btnRef.current;
@@ -78,7 +82,7 @@ export function BalloonHelp({ system, nodeId, nodeState, teamDetail }: Props) {
 
   if (!help) return null;
 
-  const text = formatHelpCard(help);
+  const text = formatHelpCard(help, locale);
 
   const tooltip =
     open && pos
@@ -118,7 +122,7 @@ export function BalloonHelp({ system, nodeId, nodeState, teamDetail }: Props) {
         }}
       >
         <HelpCircle size={13} strokeWidth={2.25} />
-        <span className="sr-only">Ajuda sobre este componente</span>
+        <span className="sr-only">{ui.helpSr}</span>
       </button>
       {tooltip}
     </div>

@@ -9,10 +9,17 @@ STALE_MIN = 40
 REPEAT_MIN = 60
 SYSTEMS = ("igsystem", "content-pipeline")
 LABELS = {"igsystem": "IGSystem", "content-pipeline": "Pipeline"}
-# Mesmos endpoints públicos usados em monitor/scan/scan.py (DEFAULT_PATHS ig_public / cp_public).
+MONITOR_MAP_BASE = "https://spam-checker.apps.grok.bot"
+
+
+def monitor_map_url(system: str, base: str | None = None) -> str:
+    root = (base or MONITOR_MAP_BASE).rstrip("/")
+    return f"{root}/?system={system}"
+
+
 SYSTEM_URLS = {
-    "igsystem": "https://instagram.hivemarketingspace.com/login",
-    "content-pipeline": "https://pipeline.hivemarketingspace.com/",
+    "igsystem": monitor_map_url("igsystem"),
+    "content-pipeline": monitor_map_url("content-pipeline"),
 }
 STATE_URL = (
     "https://raw.githubusercontent.com/andresantoscivil/systemmigration/"
@@ -73,14 +80,38 @@ def problem_count(state: Mapping[str, Any], system: str) -> tuple[int, int, int]
     return falhas, atencoes, falhas + atencoes
 
 
+def count_problem_nodes(state: Mapping[str, Any], system: str) -> int:
+    nodes = (state.get("nodes") or {}).get(system) or {}
+    return sum(1 for node in nodes.values() if node.get("status") in PROBLEM_STATUS)
+
+
+def compress_system_messages(messages: list[str], problem_node_count: int) -> list[str]:
+    if not messages:
+        return messages
+    trimmed = [str(m).strip() for m in messages if str(m).strip()]
+    generic_prefixes = ("Há um alerta neste componente", "There is an alert on this component")
+    if problem_node_count > 0 and trimmed and all(any(t.startswith(p) for p in generic_prefixes) for t in trimmed):
+        if problem_node_count == 1:
+            return ["1 componente em alerta (detalhe no mapa com senha de visitante)."]
+        return [f"{problem_node_count} componentes em alerta (detalhe no mapa com senha de visitante)."]
+    seen: set[str] = set()
+    out: list[str] = []
+    for t in trimmed:
+        if t in seen:
+            continue
+        seen.add(t)
+        out.append(t)
+    return out
+
+
 def system_light(state: Mapping[str, Any], system: str, now: datetime) -> dict[str, Any]:
     updated = str(state.get("updatedAt") or "")
     stale = is_stale(updated, now)
     label = LABELS[system]
     incidents = open_incidents_for(state, system)
-    problem_nodes = node_has_problem(state, system)
+    problem_node_count = count_problem_nodes(state, system)
     falhas, atencoes, total_problems = problem_count(state, system)
-    red = stale or bool(incidents) or problem_nodes
+    red = stale or bool(incidents) or problem_node_count > 0
 
     messages: list[str] = []
     if stale:
@@ -89,7 +120,7 @@ def system_light(state: Mapping[str, Any], system: str, now: datetime) -> dict[s
         summary = str(inc.get("summary") or "").strip()
         if summary:
             messages.append(summary)
-    if not messages and red and problem_nodes:
+    if not messages and red and problem_node_count > 0:
         nodes = (state.get("nodes") or {}).get(system) or {}
         for node in nodes.values():
             if node.get("status") in PROBLEM_STATUS:
@@ -98,6 +129,8 @@ def system_light(state: Mapping[str, Any], system: str, now: datetime) -> dict[s
                     messages.append(msg)
     if not messages and red:
         messages.append("Há um problema aberto neste sistema.")
+
+    messages = compress_system_messages(messages, problem_node_count)
 
     return {
         "system": system,
